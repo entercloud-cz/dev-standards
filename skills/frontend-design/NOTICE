@@ -2,8 +2,8 @@ frontend-design skill
 
 Vendored verbatim from https://github.com/anthropics/skills
   path:    skills/frontend-design/
-  commit:  b29e7cf65e5cb78a5ac33d582270551bc74a14eb
-  fetched: 2026-08-06
+  commit:  41bbe19d1a1a7eaab5e7bb9050a417e5c6cffc8f
+  fetched: 2026-12-08
   license: Apache License 2.0 (see LICENSE.txt)
   copyright: Anthropic, PBC
 

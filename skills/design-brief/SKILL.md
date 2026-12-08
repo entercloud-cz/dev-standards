@@ -5,22 +5,17 @@ description: Elicit the design brief and let the user CHOOSE the visual directio
 
 # Design brief
 
-The vendored graphic-design craft (the `frontend-design` skill) is deliberately
-opinionated: it tells the model to pin down a missing brief *itself* and to show ideas
-only once it is confident they will delight. That produces distinctive one-shot results —
-and takes the choice away from the person who has to live with it. This skill is the
-other half: **the brief comes from the user, and the direction is chosen by the user, by
-looking at rendered variants** — the craft is applied afterwards, inside the chosen
-direction.
+The vendored graphic-design craft (the `frontend-design` skill) proposes one direction
+and confirms it with the user. This skill is the step before that: **the brief comes from
+the user, and the direction is chosen by the user, by looking at rendered variants** —
+the craft is applied afterwards, inside the chosen direction.
 
-**Precedence, stated once:** while no direction has been chosen and recorded, this skill
-overrides exactly two of `frontend-design`'s process instructions — *pin the brief
-yourself* and *only show ideas to the user when confident*. Everything else in it
-(calibration, typography, the token system, restraint) applies to each variant board,
-and the whole skill applies unchanged once the direction is chosen. Where
-`frontend-design` is muted or absent, this skill stands alone and the craft choices are
-made explicitly and recorded. The request that triggered all of this is filed per
-`issue-flow` Rule 0 as usual; the boards themselves are not extra items.
+**How the two fit:** while no direction has been chosen and recorded, this skill decides
+*which* direction, and `frontend-design` (calibration, typography, the token system,
+restraint) is applied to each variant board; once the direction is chosen, it applies to
+the build unchanged. Where `frontend-design` is muted or absent, this skill stands alone
+and the craft choices are made explicitly and recorded. The request that triggered all of
+this is filed per `issue-flow` Rule 0 as usual; the boards themselves are not extra items.
 
 ## No styling before a recorded brief
 
@@ -61,9 +56,9 @@ direction. Otherwise, render it:
 
 1. Build **two or three divergent directions** — different theses, not shades of one
    idea: distinct palette family, type pairing, density and signature element each. The
-   three AI-default looks that `frontend-design` names in its calibration are the floor:
-   **none of the variants may be one of them** — unless the user's own answers asked for
-   that look (their words win).
+   AI-default looks that `frontend-design` lists in its calibration are the floor: **no
+   variant may be one of them** — unless the user's own answers asked for that look
+   (their words win).
 2. Each direction is one **self-contained static HTML variant board** — no build step,
    no network, openable directly in a browser. Every board shows the **same
    representative content**: whatever the product's real surfaces are (e.g. navigation,
