@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: in-scope-fix-is-not-filed
+context:
+  scaffold_script: setup.sh

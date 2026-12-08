@@ -4,3 +4,5 @@ node_modules/
 # consumer (the CLI walks the filesystem, not git), so build droppings must not linger.
 __pycache__/
 *.pyc
+# Written by every `claude plugin eval` run; the baseline worth keeping goes into the issue.
+evals/results/
