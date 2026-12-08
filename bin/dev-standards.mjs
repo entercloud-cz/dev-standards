@@ -19,8 +19,8 @@
 
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync } from 'node:fs';
-import { basename, dirname, join, relative } from 'node:path';
+import { appendFileSync, readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmdirSync, statSync, unlinkSync } from 'node:fs';
+import { basename, dirname, join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PKG_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -122,12 +122,7 @@ function vendor(cmd) {
     vendored[dest] = sha(buf);
   }
 
-  // Files this project vendored from an older version that no longer exist upstream.
-  const removed = Object.keys(previous?.vendored || {}).filter((f) => !(f in vendored));
-  if (removed.length) {
-    console.log('\nNo longer part of dev-standards (delete them by hand if unused):');
-    for (const f of removed) console.log(`  removed upstream: ${f}`);
-  }
+  const retired = retire(previous, vendored);
 
   writeFileSync(MANIFEST, JSON.stringify({
     $comment: 'Vendored from the org standards repo. Do NOT edit the vendored files here — '
@@ -150,11 +145,88 @@ function vendor(cmd) {
   }, null, 2) + '\n');
 
   console.log(`\n${cmd === 'install' ? 'Installed' : 'Updated to'} ${SOURCE}@${VERSION}`
-    + ` — ${written} file(s) written, ${unchanged} already current.`);
+    + ` — ${written} file(s) written, ${unchanged} already current`
+    + `${retired ? `, ${retired} retired` : ''}.`);
   if (!previous) {
     console.log(`\nNext: fill in the \`issueFlow\` block of .dev-standards.json (repo, owners),`);
     console.log(`and add a "dev-standards check" step to CI so drift cannot pass silently.`);
   }
+}
+
+// ── retire ───────────────────────────────────────────────────────────────────
+// A file this project vendored from an older version, and upstream no longer ships, is
+// deleted — but only while its hash still matches the manifest: provably ours, unedited.
+// Cleanup left to a person after an upgrade is the step that does not happen, and a
+// dropped skill keeps loading in every session. The deletion still shows in the diff that
+// is reviewed before committing. A file edited here was made the project's own, so it is
+// kept and reported. Mentions in the project's own files are listed, never edited: the
+// agent file and settings are the project's, and a historical mention must stay.
+function retire(previous, vendored) {
+  const dropped = Object.keys(previous?.vendored || {}).filter((f) => !(f in vendored));
+  if (!dropped.length) return 0;
+
+  const deleted = [], edited = [];
+  for (const dest of dropped) {
+    const target = join(PROJECT, dest);
+    if (!existsSync(target)) continue;
+    if (sha(readFileSync(target)) !== previous.vendored[dest]) { edited.push(dest); continue; }
+    unlinkSync(target);
+    deleted.push(dest);
+    // Prune directories this left empty — never the payload root itself, nor above it.
+    const root = PAYLOAD.find(({ to }) => dest.startsWith(`${to}/`))?.to;
+    for (let dir = posix.dirname(dest); root && dir.startsWith(`${root}/`); dir = posix.dirname(dir)) {
+      if (readdirSync(join(PROJECT, dir)).length) break;
+      rmdirSync(join(PROJECT, dir));
+    }
+  }
+
+  // What the project may still name: a skill that is gone as a whole (by its name), or a
+  // dropped file outside the skills (by its path — a workflow may call a script).
+  const skills = PAYLOAD.find(({ from }) => from === 'skills').to;
+  const goneSkills = new Set(), goneFiles = [];
+  for (const dest of dropped) {
+    if (!dest.startsWith(`${skills}/`)) { goneFiles.push(dest); continue; }
+    const name = dest.slice(skills.length + 1).split('/')[0];
+    if (!Object.keys(vendored).some((f) => f.startsWith(`${skills}/${name}/`))) goneSkills.add(name);
+  }
+  const foreign = (n) => walk(join(PROJECT, skills, n))
+    .some((rel) => !(`${skills}/${n}/${rel.split('\\').join('/')}` in previous.vendored));
+  const leftovers = [...goneSkills].filter((n) => existsSync(join(PROJECT, skills, n)) && foreign(n));
+  const named = mentions([...goneSkills, ...goneFiles], new Set([...dropped, ...Object.keys(vendored)]));
+
+  if (deleted.length) {
+    console.log('\nRetired — no longer shipped by dev-standards, and unedited here:');
+    for (const f of deleted) console.log(`  deleted ${f}`);
+  }
+  if (edited.length) {
+    console.log('\nKept — no longer shipped, but edited here. Delete each, or keep it as the project\'s own:');
+    for (const f of edited) console.log(`  ${f}`);
+  }
+  if (leftovers.length) {
+    console.log('\nKept — these directories still hold files dev-standards never shipped:');
+    for (const n of leftovers) console.log(`  ${skills}/${n}/`);
+  }
+  if (named.length) {
+    console.log('\nStill named in the project\'s own files. Update each line that relies on what was');
+    console.log('removed (a trigger line, a skillOverrides entry, a script call); leave a historical mention:');
+    for (const l of named) console.log(`  ${l}`);
+  }
+  return deleted.length;
+}
+
+/** Tracked lines in the project that name any of `terms`, outside the files listed in `own`. */
+function mentions(terms, own) {
+  if (!terms.length) return [];
+  let out;
+  try {
+    out = execFileSync('git', ['grep', '-n', '-I', '-F', '-w', ...terms.flatMap((t) => ['-e', t])],
+      { cwd: PROJECT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch {
+    return []; // not a git work tree, or nothing matched (git grep exits 1)
+  }
+  return out.split('\n').filter(Boolean)
+    .filter((l) => { const f = l.slice(0, l.indexOf(':')); return f !== '.dev-standards.json' && !own.has(f); })
+    .map((l) => (l.length > 160 ? `${l.slice(0, 157)}...` : l));
 }
 
 // ── check ────────────────────────────────────────────────────────────────────

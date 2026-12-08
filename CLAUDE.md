@@ -35,9 +35,10 @@ the project's to state, and the wording must say which of the two it is.
 
 1. **The vendored payload is declared in `PAYLOAD` in `bin/dev-standards.mjs`**
    (`skills/` → `.claude/skills/`, `scripts/` → `scripts/`). Moving or renaming a payload
-   file changes where it lands in every consumer, and the old copy survives there — an
-   `update` never deletes. Rename only when you intend every consumer to carry both until
-   someone removes one by hand.
+   file changes where it lands in every consumer. `update` deletes the old copy only where
+   it is unedited and lists what in the project still names it (v2.1.0) — but a skill's
+   name is what consumers' trigger lines and `skillOverrides` key on, so renaming a skill
+   still breaks each of them until someone acts on that list.
 2. **`scripts/` is copied as one unit** because `seed-issues.mjs` and
    `sync-backlog-index.mjs` import `./lib/config.mjs` by relative path. Splitting them
    across payload entries breaks that import in the consumer, not here.
@@ -130,9 +131,20 @@ per-skill overrides reach plugin skills: the plugin would then be the copy that 
 *demonstration* skill we could not fix (its defects, #37, were ours to report but never to
 change — verbatim copy), it overlapped `browser-check`, which carries its own fixture server
 and checker, and the consumers that used it at all had muted it to `name-only`. Anyone who
-wants it installs it from `anthropics/skills` personally. *Cost accepted:* `update` never
-deletes, so each consumer removes `.claude/skills/webapp-testing/` by hand — the CLI lists it
-as "removed upstream".
+wants it installs it from `anthropics/skills` personally. *Cost accepted:* a consumer that
+muted it loses it rather than keeping it quiet. 2.0.0 also left the deletion to each consumer
+by hand, which is what the next decision fixed.
+
+**`update` retires what upstream dropped** (v2.1.0, #68). It used to only list such files,
+so that removing something stayed a deliberate act; dropping `webapp-testing` then left
+every consumer a cleanup that does not happen, and a dead skill loading in every session.
+It now deletes a dropped file only while its hash matches the manifest — provably ours and
+unedited — and the deletion still shows in the diff reviewed before committing, which is
+where the deliberate act now lives. An edited file is kept and reported. Mentions in the
+project's own files are listed as `file:line`, never edited: the agent file and settings
+are the project's, and a historical mention must stay — whoever runs the update (normally a
+Claude session) acts on the list. *Rejected:* rewriting `skillOverrides` in the consumer's
+settings (a project file, and re-serialising JSON reformats it); keeping report-only.
 
 **Updates are deliberate, never automatic.** A skill governs how work is done, so a change
 to it should be seen by the person it governs. *Rejected:* a scheduled bot opening update PRs
