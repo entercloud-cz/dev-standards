@@ -110,7 +110,7 @@ labels-only mode; if the queue is not meant to go out yet, empty it first.
 
 Last match wins, so broad rules first and the lane's re-assertions last. Then verify it with
 a real pull request touching those paths and check who was actually requested — a line can
-be syntactically perfect and route nowhere (the skill says why).
+be syntactically perfect and route nowhere (`lanes.md` says why).
 
 ## 6. Write the lane into the agent file
 

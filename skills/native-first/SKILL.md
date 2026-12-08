@@ -94,7 +94,7 @@ one sentence with teeth — *find the shipped component or example first* — ch
 against the material the map points at.
 
 Keep a machine check only where there is a **genuine external source of truth** that a
-machine can compare against, and then keep exactly one (`docs-flow` → guard tests). "Ours
+machine can compare against, and then keep exactly one (`docs-flow`'s `references/guards.md`). "Ours
 must not look different from theirs" is not such a truth; "these values must equal the
 delivered token file" is.
 

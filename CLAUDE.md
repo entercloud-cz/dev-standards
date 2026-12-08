@@ -103,8 +103,8 @@ the project's to state, and the wording must say which of the two it is.
 ## Decisions already taken
 
 Recorded here rather than as separate records while they are few; when they stop fitting
-on one screen, graduate them into `docs/decisions/` in the format the `app-design` skill
-carries.
+on one screen, graduate them into `docs/decisions/` in the format `docs-flow`
+carries (`references/decision-records.md`).
 
 **Vendored copies, not a submodule or a personal clone.** A clone must work with zero setup:
 Claude Code discovers skills from files on disk, and any mechanism needing a second command
