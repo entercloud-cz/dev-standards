@@ -95,9 +95,10 @@ the project's to state, and the wording must say which of the two it is.
   there for ever — including files git ignores. A `__pycache__` produced by *running the
   verification steps* made it into the payload during v1.14.0 and was caught only by diffing
   `list` against the previous tag. Diff it every time; `.gitignore` will not save you.
-- **Skills are discovered live** from an existing `.claude/skills/` directory, but creating
-  that directory for the first time needs a session restart. Worth saying to a consumer who
-  reports "the skill isn't there".
+- **Skills are discovered live** — Claude Code watches its skill directories. When one still
+  does not appear (typically a `.claude/skills/` created during the session), `/reload-skills`
+  registers it; a restart is the last resort. Worth saying to a consumer who reports "the
+  skill isn't there".
 
 ## Decisions already taken
 
@@ -113,6 +114,17 @@ someone else's machine. Copies are also reviewable in a PR and pin a version per
 install (no pin, invisible in the repo, each machine differs), npm registry package (needs a
 registry for five markdown and JS files).
 *Cost accepted:* copies can be edited locally, which is why `check` exists.
+
+**A Claude Code plugin does not replace the vendored copies** (v1.16.0, #60). A plugin
+marketplace is the native way to distribute skills, so it was measured against the
+zero-setup requirement above — and fails it on documented behaviour: a committed
+`enabledPlugins` installs nothing (every collaborator still runs `claude plugin install`);
+cloud sessions do not register `extraKnownMarketplaces`; `skillOverrides`, which consumers
+already use to mute skills, does not reach plugin skills; and every skill is renamed
+`<plugin>:<skill>`, breaking each consumer's trigger lines and overrides. `scripts/` would
+stay vendored regardless — a consumer's CI runs them from its own checkout.
+*Revisit when* a committed plugin declaration installs itself, cloud sessions included, and
+per-skill overrides reach plugin skills: the plugin would then be the copy that cannot drift.
 
 **Updates are deliberate, never automatic.** A skill governs how work is done, so a change
 to it should be seen by the person it governs. *Rejected:* a scheduled bot opening update PRs

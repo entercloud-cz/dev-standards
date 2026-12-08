@@ -79,15 +79,19 @@ files vendored from a shared standard, where every project would have to edit it
   the shared file and delete the rest; a hundred hyper-specific one-shot entries is not a
   configuration, it is sediment.
 
-## Two things that surprise people
+## Things that surprise people
 
-- **A skill directory that did not exist before needs a session restart** to be discovered.
-  Skills are read live from an existing `.claude/skills/`, but creating that directory for
-  the first time does not register during the session that created it. Worth saying to
-  anyone who reports "the skill isn't there".
-- **Agent files and skills load from the working directory up to the repository root.**
-  Starting a session in a subdirectory does not escape the root file; scoping is what
-  `paths:` and the overrides above are for.
+- **A skill that does not show up: run `/reload-skills`.** Claude Code watches its skill
+  directories, but one created during the session may not register until reloaded; restart
+  only if that does not help.
+- **Agent files and skills load from the working directory upwards**, so starting a session
+  in a subdirectory does not escape the root file. A subdirectory's own agent file and
+  `.claude/skills/` load the first time a file there is read or edited; any other scoping
+  is what `paths:` and the overrides above are for.
+- **`AGENTS.md` is read only where no `CLAUDE.md` exists.** A project that keeps both
+  imports one from the other (`@AGENTS.md`) instead of expecting both to load.
+- **`skillOverrides` does not reach plugin skills.** It governs project and personal skills
+  only — one of the reasons the org's skills are vendored rather than shipped as a plugin.
 
 ## What not to build
 

@@ -240,7 +240,7 @@ function init() {
   console.log(`  2. Create and push the GitHub repository, e.g.:`);
   console.log(`       gh repo create <org>/${project} --private --source=. --push`);
   console.log(`  3. Seed the labels: node scripts/seed-issues.mjs`);
-  console.log(`  4. RESTART the Claude Code session — a first-time .claude/skills/ needs one to be discovered.`);
+  console.log(`  4. In a Claude Code session that was already open, run /reload-skills (restart only if a skill is still missing).`);
   console.log(`  5. Start with the app-design skill: it creates the document set this repo does not have yet.`);
 }
 

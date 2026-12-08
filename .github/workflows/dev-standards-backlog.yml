@@ -23,7 +23,7 @@ on:
     inputs:
       node-version:
         type: string
-        default: '22'
+        default: '24'
 
 jobs:
   reserve-block:
@@ -33,10 +33,13 @@ jobs:
     if: github.event_name != 'issues'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
+          # Nothing here installs dependencies; v5+ would otherwise cache on its own when the
+          # consumer's package.json names a packageManager, and fail where there is no lockfile.
+          package-manager-cache: false
       - name: Report whether the reserve block matches the manifest
         run: |
           if out=$(node scripts/sync-backlog-index.mjs --check 2>&1); then
@@ -57,10 +60,13 @@ jobs:
     name: dev-standards live view
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
+          # Nothing here installs dependencies; v5+ would otherwise cache on its own when the
+          # consumer's package.json names a packageManager, and fail where there is no lockfile.
+          package-manager-cache: false
       - name: Render the lane view into the run summary
         env:
           GH_TOKEN: ${{ github.token }}

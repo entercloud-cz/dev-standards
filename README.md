@@ -52,8 +52,8 @@ markers, an issue manifest with the org-default labels, the drift-check workflow
 commented CODEOWNERS — **only where absent**, which also makes it the way to adopt the
 standards into an existing repository. From that moment the starter files are the
 project's own (only `.claude/skills/` and `scripts/` stay vendored). `init` prints the
-remaining manual steps, including the session restart that first-time skill discovery
-needs.
+remaining manual steps, including `/reload-skills` for a session that was already open
+when the skills arrived.
 
 ## Using it in an existing project
 
