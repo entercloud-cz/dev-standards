@@ -68,55 +68,11 @@ different thing.
    the structured reserve, open questions kept as questions (below). The design phase ends
    with work filed, not with a document handed over.
 
-## Decision records — MADR-lite
+## Decision records
 
-One record per fork, numbered, in the project's decision-records location:
-
-```markdown
-# NNNN — Short imperative title
-
-- **Status:** Accepted | Superseded by NNNN | Deprecated
-- **Date:** YYYY-MM-DD
-
-## Context
-The forces: the constraint, incident, measurement or product rule that demands a choice.
-
-## Decision
-What we do, in one or two sentences.
-
-## Consequences
-What this costs us, what it forbids, what must be respected from now on.
-
-## Alternatives considered
-Each one: what it would have bought, what it would have cost.
-
-## Revisit when
-The observable trigger that reopens this. Omit only if there is none.
-```
-
-- **A record is never edited into a lie.** Reversing a decision means a new record and
-  marking the old one `Superseded by NNNN`. Numbers are permanent; gaps are fine.
-- **Most records do not die whole.** A status of Accepted-or-superseded has no word for a
-  record that is eighty per cent alive, which is the common case — so say which part died:
-  `Accepted · the unconditional half superseded by NNNN`. Mark it, don't rewrite it: the
-  reasoning was sound on its premise, and the premise is what changed. The same applies to a
-  single consequence that stopped being needed — annotate that line with the date and why.
-- **Before there is an implementation, amending in place is honest**; after, it is not. A
-  record with nothing built against it yet can absorb a change as a dated amendment note in
-  its status, listing what changed and who decided. Once code depends on it, the only honest
-  move is a new record.
-- **Relationships other than supersession are worth naming** — `Amends`, `Refines`, and a
-  link to the work item — as metadata lines, so a reader lands on the whole thread.
-- **A trigger that fires does not always reverse the decision.** Record that too:
-  "trigger fired, decision confirmed by NNNN" is a decision doing its job, and it stops the
-  question being reopened a third time.
-- **Keep the trigger observable.** "The same fix is needed in 3+ pages" reopens a
-  decision; "when it feels slow" reopens nothing and forbids nothing.
-- The system explanation links decisions in an **index-only table** (decision → link) so
-  every *why* exists in exactly one place.
-- The template above is the default shape. A project may compact the sections into
-  bullet lines — record the chosen shape in the decision-records location itself, and
-  keep every record consistent with it.
+One per fork, numbered, in the format `docs-flow` carries
+(`references/decision-records.md` in that skill): context, decision, consequences, the
+alternatives with what each would have bought, and an observable trigger that reopens it.
 
 ## The two explanation skeletons
 

@@ -66,7 +66,7 @@ deliberate.** Read a skill for what has not been decided here yet, not to reopen
 ## Invariants (violating any of these has caused real incidents)
 
 _Empty on purpose. A line is added only when forgetting it would cause a real incident —
-see `docs-flow` → "Earning a place in the always-in-context file"._
+see `docs-flow` → "The always-loaded agent file"._
 
 ## Working agreement
 
