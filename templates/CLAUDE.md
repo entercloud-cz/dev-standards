@@ -15,19 +15,9 @@ edit those files here — send the change upstream and run
   finishing a piece of work.
 - `docs-flow` — before writing into any project document.
 
-**The rest are help, offered — not rules.** Reach for one when its subject is what you are
-actually doing, or when asked. None of them is a gate, and none needs a reason to be
-skipped:
-
-- `app-design` — designing an application or module, or writing a decision record.
-- `design-brief` — no visual direction is recorded yet, and someone has to choose one.
-- `frontend-design` — building UI inside a direction that is already chosen.
-- `native-first` — the project builds on a template, framework or module set somebody else
-  ships.
-- `webapp-testing` · `browser-check` — a change wants a live check as its closing evidence.
-- `azure-deploy` — infrastructure code or a deployment workflow.
-- `db-migration` — changing a schema that already holds data.
-- `agent-harness` — configuring Claude Code itself: hooks, `skillOverrides`, settings.
+**The rest are help, offered — not rules.** Claude Code lists them with their
+descriptions; reach for one when its subject is what you are actually doing, or when asked.
+None is a gate, and none needs a reason to be skipped.
 
 A skill that keeps volunteering where this project has already decided the question can be
 muted — `skillOverrides` in `.claude/settings.json`, and `agent-harness` says which value to

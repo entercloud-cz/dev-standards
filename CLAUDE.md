@@ -126,6 +126,14 @@ stay vendored regardless — a consumer's CI runs them from its own checkout.
 *Revisit when* a committed plugin declaration installs itself, cloud sessions included, and
 per-skill overrides reach plugin skills: the plugin would then be the copy that cannot drift.
 
+**`webapp-testing` is no longer vendored** (v2.0.0, #63). It was an upstream
+*demonstration* skill we could not fix (its defects, #37, were ours to report but never to
+change — verbatim copy), it overlapped `browser-check`, which carries its own fixture server
+and checker, and the consumers that used it at all had muted it to `name-only`. Anyone who
+wants it installs it from `anthropics/skills` personally. *Cost accepted:* `update` never
+deletes, so each consumer removes `.claude/skills/webapp-testing/` by hand — the CLI lists it
+as "removed upstream".
+
 **Updates are deliberate, never automatic.** A skill governs how work is done, so a change
 to it should be seen by the person it governs. *Rejected:* a scheduled bot opening update PRs
 in every consumer — it would trade a stale skill for PR noise nobody reads.
