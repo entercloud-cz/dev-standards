@@ -97,8 +97,11 @@ npx github:entercloud-cz/dev-standards#v1.2.0 update   # to a specific version
 npx github:entercloud-cz/dev-standards check           # verify, no network
 ```
 
-`update` preserves the `issueFlow` block — that part is the project's own. Files that
-disappeared upstream are reported, not deleted, so removing something is a deliberate act.
+`update` preserves the `issueFlow` block — that part is the project's own. A file that
+disappeared upstream is deleted if it is still unedited (an edited one is kept and
+reported), and the lines in the project that still name it — a trigger line, a
+`skillOverrides` entry, a script call — are listed as `file:line`. Run it in a Claude Code
+session and ask Claude to act on that list; the diff is what you review.
 
 ### CI
 
@@ -138,7 +141,8 @@ taken*) — the note only removes the excuse of not knowing.
 1. Change it **here**, on a branch, with the reasoning in the commit.
 2. Bump `version` in `package.json` and tag: `git tag v1.2.0 && git push --tags`.
    The tag is what a consumer pins, so a release without a tag is not consumable.
-3. In each consumer: `npx github:entercloud-cz/dev-standards update`, review the diff, commit.
+3. In each consumer, in a Claude Code session: `npx github:entercloud-cz/dev-standards update`,
+   let Claude act on what it lists as still named, review the diff, commit.
 
 Consumers deliberately do not auto-update. A skill governs how work is done; a change to it
 should be seen by the person it governs.
