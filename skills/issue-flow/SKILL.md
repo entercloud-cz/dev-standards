@@ -24,7 +24,8 @@ The only exceptions — name the one that applies:
 
 - a question, investigation or status check — nothing changes;
 - work that already has an item — say which;
-- a fix inside the current item's scope — say so now, and again when closing it.
+- a fix small enough to ride along with the current item — say so now, and again when
+  closing it.
 
 Unsure? File it. A closed item costs nothing; an untracked change costs a conflict.
 
