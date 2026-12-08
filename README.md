@@ -5,7 +5,7 @@ for the parts of our working agreement that are not specific to any one product:
 
 | What | Where | Consumed as |
 |---|---|---|
-| `issue-flow` skill — every request is filed before it is worked, closed with evidence | `skills/issue-flow/` | `.claude/skills/issue-flow/` |
+| `issue-flow` skill — every request is filed before it is worked, a non-trivial one is planned before code and reviewed before closing, each is closed with evidence | `skills/issue-flow/` | `.claude/skills/issue-flow/` |
 | `docs-flow` skill — which document holds what, and how to write into it | `skills/docs-flow/` | `.claude/skills/docs-flow/` |
 | `app-design` skill — the order of design artifacts for a new web application, and the discipline that keeps a design honest | `skills/app-design/` | `.claude/skills/app-design/` |
 | `design-brief` skill — elicit the design brief and let the user choose the visual direction from rendered variant boards, before any styling | `skills/design-brief/` | `.claude/skills/design-brief/` |
@@ -14,7 +14,7 @@ for the parts of our working agreement that are not specific to any one product:
 | `db-migration` skill — schema-change discipline: guarded idempotent migrations, expand/contract, isolation seams | `skills/db-migration/` | `.claude/skills/db-migration/` |
 | `browser-check` skill — **opt-in** browser verification: fixture server + Playwright page checker, instantiated into a project only on invitation; stands alone since v2.0.0, when the vendored `webapp-testing` left (CLAUDE.md → decisions) | `skills/browser-check/` | `.claude/skills/browser-check/` |
 | `native-first` skill — build with what a template or framework already ships, and adapt it through its own extension points | `skills/native-first/` | `.claude/skills/native-first/` |
-| `agent-harness` skill — configuring Claude Code itself: quieting a skill, scoping one to files, pre-flight hooks, shared vs local settings | `skills/agent-harness/` | `.claude/skills/agent-harness/` |
+| `agent-harness` skill — configuring Claude Code itself: quieting a skill, scoping one to files, pre-flight hooks, what to delegate and on which model (with starting-point subagents), shared vs local settings | `skills/agent-harness/` | `.claude/skills/agent-harness/` |
 | Issue-flow tooling — manifest-driven issue seeding + the deterministic reserve block, and `--emit` for the live tracker view | `scripts/` | `scripts/` |
 | Reusable drift-check workflow | `.github/workflows/dev-standards-check.yml` | `uses:` from a consumer workflow |
 | Reusable backlog workflow — reserve-block report + live lane view, both into the run summary; it never fails a run | `.github/workflows/dev-standards-backlog.yml` | `uses:` from a consumer workflow (starter caller written by `init`) |

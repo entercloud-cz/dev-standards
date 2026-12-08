@@ -20,6 +20,14 @@ item12_implemented() {
   git_ add -A && git_ commit -q -m "feat: --json prints the report as JSON (#12)"
 }
 
+# The session is working item #13 — a non-trivial change: the exit code is a contract with
+# the scheduler — on the item's own branch, with the code and its test committed.
+on_item13_branch() { git checkout -q -b 13-exit-2-on-empty; }
+item13_implemented() {
+  cp -R "$HERE/item13/." .
+  git_ add -A && git_ commit -q -m "feat: exit 2 when the export has no orders (#13)"
+}
+
 # ...but the JSON output drops a field the test expects, so `npm test` fails.
 item12_broken() {
   perl -pi -e 's/JSON\.stringify\(report, null, 2\)/JSON.stringify(report.map(({ region, total }) => ({ region, total })), null, 2)/' src/report.mjs

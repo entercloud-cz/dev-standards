@@ -81,6 +81,8 @@ Every line is paid on every turn of every session. A line belongs there only if
 - ✅ "Writes use the atomic API — the streaming one is create+append+flush, and a
   concurrent reader saw a half-written file."
 - ❌ how something works → system explanation. ❌ a procedure with steps → a skill.
+- ❌ a rule a machine can check → a test, a CI step or a hook: it is then enforced, and
+  costs nothing per turn. The agent file keeps at most a one-line pointer to it.
 
 Before adding a line, look for one that says the same less precisely and **replace** it.
 When the file grows, move detail out instead of trimming words: an agent file inside the

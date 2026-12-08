@@ -124,6 +124,11 @@ cloud sessions do not register `extraKnownMarketplaces`; `skillOverrides`, which
 already use to mute skills, does not reach plugin skills; and every skill is renamed
 `<plugin>:<skill>`, breaking each consumer's trigger lines and overrides. `scripts/` would
 stay vendored regardless — a consumer's CI runs them from its own checkout.
+*Correction (#72):* org-wide **managed settings** (claude.ai Team/Enterprise, set by an
+Owner) do install a plugin on every member's machine and in cloud sessions, unremovably.
+That closes the install gap for members only — not for anyone outside the organization (an
+external contributor, an API key, CI) — and leaves the renamed skills, the unreachable
+overrides and the loss of a per-repository version. Re-checked 2026-12-08; the decision holds.
 *Revisit when* a committed plugin declaration installs itself, cloud sessions included, and
 per-skill overrides reach plugin skills: the plugin would then be the copy that cannot drift.
 

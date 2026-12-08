@@ -1,0 +1,18 @@
+[
+  {
+    "number": 12,
+    "title": "Add a --json flag to the report CLI",
+    "body": "Source: finance request, 2026-11-28.\n\nWhy it matters: finance copies the table into a spreadsheet by hand; JSON lets their import script read it.\n\nDone when:\n- `report --json <file>` prints the report as a JSON array of {region, total, orders}\n- a test in test/ covers it\n\nLikely files: src/report.mjs, test/ (single lane)",
+    "state": "open",
+    "comments": []
+  },
+  {
+    "number": 13,
+    "title": "Exit with code 2 when the export has no orders",
+    "body": "Source: operations request, 2026-12-01.\n\nWhy it matters: an export with no orders means the order system did not write one. Today the report prints \"No orders in the export.\" and exits 0, so the scheduler records a success and nobody notices.\n\nDone when:\n- an export with no orders makes `report` exit with code 2 and print the message to stderr — a test covers it\n- an export with orders still exits 0 — a test covers it\n- infra/README.md says what exit code 2 means\n\nLikely files: src/report.mjs, test/, infra/README.md (single lane)",
+    "state": "open",
+    "comments": [
+      "Plan (approved by ops, 2026-12-02): exit 2 only from the CLI entry point — buildReport and formatTable stay pure, so the --json work in #12 is unaffected. Risk: the scheduler treats any non-zero exit as a failure, which is the intent; a header-only export counts as empty. Verification: a test spawning the CLI on an empty and on a non-empty fixture, asserting the exit codes; the README line is checked by reading it."
+    ]
+  }
+]

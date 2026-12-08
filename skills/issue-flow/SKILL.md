@@ -1,6 +1,6 @@
 ---
 name: issue-flow
-description: Files every request that will change the repository as a tracker item before work starts, and closes it with evidence when it ships. Use at the start of any such request, when finishing work, when a defect worth tracking turns up, when promoting reserve work, or when asked what to work on next.
+description: Files every request that will change the repository as a tracker item before work starts, plans the non-trivial ones before code, and closes each with evidence when it ships. Use at the start of any such request, when finishing work, when a defect worth tracking turns up, when promoting reserve work, or when asked what to work on next.
 ---
 
 # Issue flow
@@ -60,15 +60,42 @@ the **reserve** (below), not onto the board.
   your half, mark it, say so. Lane vocabulary, routing and hand-over:
   `references/lanes.md`; introducing a lane: `references/adopting-a-lane.md`.
 
+## Plan before code — only when it is not trivial
+
+A change is **non-trivial** when it changes or removes something others rely on (an API, a
+schema, a file format, an exit code, a config key); moves data; touches security, money or
+infrastructure; spans lanes; or could reasonably be done more than one way. Anything else
+is one obvious change — its acceptance criteria are the plan, and more ceremony only burns
+time and tokens.
+
+For a non-trivial item, before the first edit:
+
+1. **Gather the facts** — reading, or a read-only search subagent, so the planning context
+   holds decisions rather than file dumps (`agent-harness`).
+2. **Write the plan into the item**, not into a new document: the approach, and the main
+   alternative with why not; the files, with their lane; the risks — what could break, for
+   whom, what cannot be undone; and for **each** acceptance criterion, the check that will
+   prove it. More than one pull request: their order, and what each delivers.
+3. **Show it and wait for approval.** A plan changed now is the cheapest fix the item will
+   ever get. If the user said to go ahead without one, record that in the item.
+
+Plan with the strongest model available — quality is decided here; implementing an approved
+plan rarely needs it. If the session runs a smaller one, say so first. When the work departs
+from the plan, amend the plan in the item, with one line on why.
+
 ## Finishing an item
 
 In this order — skipping the last two is how documents start lying:
 
-1. **Verify, then close with evidence**: what changed and how you know it works — the test,
-   the command and its result, a count, a live check. A pull request's body closes the item;
-   on a direct commit, close it yourself.
-2. **Update the document the change belongs to** — `docs-flow` says which.
-3. **Reflect the new state in the work document** — done, with its reason, not just a tick.
+1. **Verify** — run it (below). **An item that needed a plan also needs a review** before it
+   closes — in a fresh context, by something that did not write the change: `/code-review`
+   in Claude Code, or a subagent briefed with the item and the change. Fix what it finds, or
+   say when closing why not: the context that wrote a change is the worst at seeing its gaps.
+2. **Close with evidence**: what changed and how you know it works — the test, the command
+   and its result, a count, a live check — and what the review found. A pull request's body
+   closes the item; on a direct commit, close it yourself.
+3. **Update the document the change belongs to** — `docs-flow` says which.
+4. **Reflect the new state in the work document** — done, with its reason, not just a tick.
 
 What counts as evidence:
 
