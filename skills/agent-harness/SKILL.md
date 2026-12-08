@@ -1,6 +1,6 @@
 ---
 name: agent-harness
-description: Configures Claude Code itself for a project — muting a skill that keeps volunteering, scoping one to its files, a pre-flight hook before an irreversible command, and what belongs in shared versus local settings. Use when setting up hooks or .claude/settings.json, or when asked why a skill is or is not showing up.
+description: Configures Claude Code itself for a project — muting a skill that keeps volunteering, scoping one to its files, a pre-flight hook before an irreversible command, subagents and which model each runs on, and what belongs in shared versus local settings. Use when setting up hooks, subagents or .claude/settings.json, when deciding what to delegate, or when asked why a skill is or is not showing up.
 ---
 
 # Agent harness
@@ -46,6 +46,32 @@ the checkout does not know the answer. Four rules, each paid for by an incident:
   spurious one costs a paragraph, so it is loose one way and strict the other.
 
 Keep it small, read-only, and in the project's own tooling — never among vendored files.
+
+## Delegating, and which model does what
+
+A subagent starts with a fresh context and returns only its conclusion — that, more than a
+cheaper model, is the saving: a search that would leave thirty files in the session leaves
+one paragraph. Delegate reading-heavy, self-contained work (locating something, running the
+suite, reading a long log); keep in the session what needs the conversation or is a handful
+of calls.
+
+| Work | Model | Because |
+|---|---|---|
+| Planning a non-trivial item; reviewing one | the strongest available (`opus`, `fable`) | quality is decided here |
+| Implementing an approved plan | `sonnet` | the decisions are already made |
+| One-step mechanical work — locate, run the tests, summarise a log | `haiku`, `effort: low` | a fraction of the price, and enough |
+
+- **Name the model in every subagent definition.** Without `model:` a subagent runs on the
+  session's model — the built-in Explore does too — which is usually the most expensive.
+- **Never the smallest model for multi-step work.** It takes several times the turns and ends
+  up dearer. Judge cost per finished task, not per call, and measure before and after
+  (Anthropic's `session-report` plugin shows where a session's tokens went).
+- **A review needs a context that did not write the change** — that, not the model, is why it
+  is a subagent or `/code-review`.
+
+`references/agents/` holds two starting points pinned to the small model: `scout` (read-only
+search) and `test-runner`. Copy them into the project's `.claude/agents/` **only when
+asked**; from then on they are the project's, and `test-runner` gets its test command.
 
 ## Shared versus local settings
 
