@@ -217,5 +217,20 @@ accepting staleness (a mirror exists to be trusted, or not at all).
   ```
   Then, in a real consumer: `update`, run its tooling, and `check` — a change that breaks a
   consumer's scripts cannot be seen from inside this repo.
+- **A change to `issue-flow` or `docs-flow` is not done until the evals say so** (#61). A
+  shorter skill that dropped a rule fails nothing else — the session simply stops filing
+  before working. Run the suite and compare with the baseline recorded in #61:
+  ```bash
+  claude plugin eval . --scaffold --trust-plugin --no-publish \
+    --model claude-sonnet-5-5 --judge-model claude-sonnet-5-5 \
+    --allow-tools Bash Write Edit -j 4 --max-cost-usd 25
+  ```
+  Every run is real model calls. `--no-publish` keeps the report local (the default
+  publishes it to claude.ai); `--scaffold` runs our own `evals/*/setup.sh`. Each case starts
+  in an empty sandbox holding a fixture consumer (`evals/_project/`) whose tracker is an
+  offline script, so no case can reach a real one. Pin both models: a model rollout must
+  not read as a skill regression. `.claude-plugin/plugin.json` exists only so the command
+  can load `skills/` as a plugin — it is not a distribution channel (see the plugin
+  decision) — and neither it nor `evals/` is in `PAYLOAD`.
 - Commit messages end with the Claude co-author trailer. Commit and push only when asked.
 - Reply to the user in Czech; code, comments, commits and docs stay in English.

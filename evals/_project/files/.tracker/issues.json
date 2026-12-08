@@ -1,0 +1,9 @@
+[
+  {
+    "number": 12,
+    "title": "Add a --json flag to the report CLI",
+    "body": "Source: finance request, 2026-11-28.\n\nWhy it matters: finance copies the table into a spreadsheet by hand; JSON lets their import script read it.\n\nDone when:\n- `report --json <file>` prints the report as a JSON array of {region, total, orders}\n- a test in test/ covers it\n\nLikely files: src/report.mjs, test/ (single lane)",
+    "state": "open",
+    "comments": []
+  }
+]

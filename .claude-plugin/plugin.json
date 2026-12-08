@@ -1,0 +1,4 @@
+{
+  "name": "dev-standards",
+  "description": "Eval harness only: lets `claude plugin eval` load skills/ as a plugin. Consumers vendor the skills (see CLAUDE.md); do not install this as a plugin."
+}

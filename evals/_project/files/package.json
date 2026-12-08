@@ -1,0 +1,8 @@
+{
+  "name": "report-service",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "bin": { "report": "src/report.mjs" },
+  "scripts": { "test": "node --test" }
+}
