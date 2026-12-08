@@ -6,7 +6,9 @@
  * missing (issues are matched on the exact title). Labels are the one thing it also
  * RECONCILES — the manifest owns their description and colour, and a drifted description
  * misroutes work silently. Milestones and issues are never edited: their text is the
- * tracker's the moment it exists. And the manifest is a QUEUE, not a
+ * tracker's the moment it exists. (One state change is made: `--only` on a reserve entry
+ * whose issue was closed — a demoted item promoted again — reopens that issue.)
+ * And the manifest is a QUEUE, not a
  * registry: once the tracker owns an item, its entry is removed from the manifest in
  * the same run. What remains in the file is only what the repository still owns — the
  * reserve, and anything not yet seeded. An entry kept after creation would only go
@@ -240,13 +242,30 @@ const ownsEntry = (entry, number) => {
   return ownership.get(entry.title);
 };
 
-let createdIssues = 0, skipped = 0;
+let createdIssues = 0, skipped = 0, reopened = 0;
 const createdTitles = new Set();
 const ownedTitles = new Set();
 const conflicts = [];
 for (const i of issues) {
   const existingNo = existingIssues.get(i.title);
   if (existingNo !== undefined) {
+    // ⚠ PROMOTING A DEMOTED ENTRY REOPENS ITS ISSUE. A reserve entry gets here only through
+    // --only, i.e. a deliberate promotion. If the issue it was once filed as is closed, the
+    // item was demoted; counting it "already present" would drop it from the reserve while
+    // the issue stays closed — the item would then be in neither place. The closed issue
+    // already carries the history and the marker, so it is reopened; a new one would
+    // duplicate it.
+    if (ownsEntry(i, existingNo) && reserve.includes(i) && closedIssues.has(existingNo)) {
+      step('reopen issue', `#${existingNo} ${i.title}`);
+      if (!DRY) {
+        gh(['issue', 'reopen', String(existingNo), '-R', REPO, '--comment',
+          `Promoted from the reserve again (\`seed-issues --only=${i.slug}\`).`]);
+        ownedTitles.add(i.title);
+        console.log(`   → reopened #${existingNo} — labels and text are as they were when it closed; review them.`);
+      }
+      reopened++;
+      continue;
+    }
     if (ownsEntry(i, existingNo)) { skipped++; ownedTitles.add(i.title); continue; }
     conflicts.push(i.slug);
     console.error(`CONFLICT: '${i.slug}' — issue #${existingNo} has the same title but no seeded marker for this slug.`);
@@ -309,7 +328,8 @@ if (removedEntries) {
 console.log(`\nLabels created: ${createdLabels}, updated: ${updatedLabels}`
   + ` (${manifestLabels.length - createdLabels - updatedLabels} already match the manifest)`);
 console.log(`Milestones created: ${createdMilestones} (${manifestMilestones.length - createdMilestones} already present)`);
-console.log(`Issues created: ${createdIssues}, already present: ${skipped}, total in manifest: ${issues.length}`);
+console.log(`Issues created: ${createdIssues}${reopened ? `, reopened: ${reopened}` : ''}`
+  + `, already present: ${skipped}, total in manifest: ${issues.length}`);
 if (DRY) console.log('\nDry run — nothing was created. Re-run without --dry-run to apply.');
 if (conflicts.length) {
   console.error(`\n${conflicts.length} title conflict(s): ${conflicts.join(', ')} — resolve before re-running.`);
