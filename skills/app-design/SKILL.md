@@ -60,8 +60,8 @@ a short list:
 
 Where the project has adopted `prototype-flow`, a new module or surface is designed
 **through** a prototype, not ahead of one: the documents record what the prototype taught —
-the contract its fixtures set, the states it exposed — rather than a design written first
-and then found wrong.
+the contract its fixtures set, the states it exposed. The design is drafted with the plan and
+corrected by the prototype.
 
 ## Open questions are not tasks
 

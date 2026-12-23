@@ -9,13 +9,14 @@ the way.
 
 ## The pattern
 
-- **One app per branch.** Pushing a prototype's branch (conventionally under one prefix,
-  such as `proto/`) builds it and installs it as its own app at its own address. No
-  dispatch, no slot to claim, no label. *Its own address*, because pages call each other
-  and their API by absolute path: one shared host would have to choose the prototype by a
-  cookie, and two prototypes side by side in two tabs — the main use — would not work. A
-  fixed pool of addresses is a slot to claim and release for every prototype: the friction
-  this pattern exists to remove.
+- **One app per branch.** Pushing a prototype's branch — the form the conventions give
+  such branches, conventionally a prefix such as `proto/` — builds it and installs it as
+  its own app at its own address. No dispatch, no slot to claim, no label. *Its own
+  address* rather than a path on a shared host, so that two prototypes can be open side
+  by side and neither sees the other's state. Where pages call each other and their API
+  by absolute path that is the only arrangement that works at all: a shared host would
+  have to choose the prototype by a cookie. A fixed pool of addresses is a slot to claim
+  and release for every prototype: the friction this pattern exists to remove.
 - **Scale to zero.** An idle prototype costs nothing, so how many exist is not a budget
   question and nobody has to ask before making one. The price: the first request after an
   idle spell waits for a start, and whatever the prototype held in memory is gone.

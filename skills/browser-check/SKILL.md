@@ -38,9 +38,10 @@ project on the same port would otherwise make every result nonsense with a strai
 
 ## Alongside a prototype
 
-Where the project has adopted `prototype-flow`, the fixtures here are the prototype's data —
-one set, not two — and its look-list reuses this page check. To run the check against a
-prototype runtime, that runtime must answer the handshake: `/__stub__` returning the harness
+Where the project carries this harness and has adopted `prototype-flow`, the fixtures are the
+prototype's data — one set, not two — and the project's copy of the checker gains a screenshot
+per example of the plan, which is the look-list. To run the check against a prototype
+runtime, that runtime must answer the handshake: `/__stub__` returning the harness
 name, the repository root, the role the check asks for and the API prefix, exactly as
 `references/stub-server.mjs` does and `references/check-pages.py` verifies before any page.
 

@@ -1,4 +1,8 @@
+Look-list: top-customers (item #14), 2026-12-14, invented data
+
+Example 1: An export with twelve customers prints the ten largest by revenue, largest first.
 $ node prototype/top-customers.mjs prototype/fixtures/orders.csv
+PROTOTYPE top-customers — invented data; nothing is read from the order system
 Customer     Revenue
 Lumen        1284.00
 Kite         1177.00
@@ -10,12 +14,20 @@ Flint         642.00
 Ember         535.00
 Delta         428.00
 Cedar         321.00
+exit 0
 
+Example 2: An export with fewer than ten customers prints all of them.
 $ node prototype/top-customers.mjs prototype/fixtures/few.csv
+PROTOTYPE top-customers — invented data; nothing is read from the order system
 Customer     Revenue
 Acme          150.00
 Birch          80.50
+exit 0
 
+Example 3: An export with no orders prints "No orders in the export."
 $ node prototype/top-customers.mjs prototype/fixtures/empty.csv
+PROTOTYPE top-customers — invented data; nothing is read from the order system
 No orders in the export.
+exit 0
 
+Run it yourself: node prototype/top-customers.mjs prototype/fixtures/orders.csv

@@ -15,7 +15,9 @@ agent file's *Prototype conventions* names them.
   overlay first, then in the product. A new file is a new page or command; a same-named
   file shadows the product's. The product's tree is read and never written, so everything
   around the change is the real thing and the change is seen in place, not on an empty
-  stage.
+  stage. Where files are not resolved at run time — a compiled CLI, a library, a desktop
+  tool — the overlay is applied at build by the prototype's own entry point, or the
+  prototype only adds files and shadows nothing.
 - **Fixtures answer.** Whatever the product would ask a database, an API or a cloud for is
   answered from fixture files — the ones the project's test harness already uses, where it
   has one (`browser-check`): one set, not two. Data nobody has invented yet is a new
@@ -82,14 +84,22 @@ identifier formats. Invented: every value. The consumer — another team's clien
 — can be written against it today.
 
 ```text
-$ curl -s -X POST localhost:<port>/api/exports -d '{"format":"csv","from":"2026-01-01"}'
-201 {"id":"exp_0001","status":"queued","format":"csv","rows":null}
+$ curl -si -X POST localhost:<port>/api/exports -d '{"format":"csv","from":"2026-01-01"}'
+HTTP/1.1 201 Created
+X-Prototype: bulk-export @ 4f2a91c; invented data
+{"id":"exp_0001","status":"queued","format":"csv","rows":null}
 
-$ curl -s localhost:<port>/api/exports/exp_0001
-200 {"id":"exp_0001","status":"done","format":"csv","rows":1840}
+$ curl -si localhost:<port>/api/exports/exp_0001
+HTTP/1.1 200 OK
+X-Prototype: bulk-export @ 4f2a91c; invented data
+{"id":"exp_0001","status":"done","format":"csv","rows":1840}
 
-$ curl -s -X POST localhost:<port>/api/exports -d '{"format":"xml"}'
-422 {"error":"unsupported_format","supported":["csv","json"]}
+$ curl -si -X POST localhost:<port>/api/exports -d '{"format":"xml"}'
+HTTP/1.1 422 Unprocessable Content
+X-Prototype: bulk-export @ 4f2a91c; invented data
+{"error":"unsupported_format","supported":["csv","json"]}
+
+(the look command left out the other headers)
 ```
 
 The stub answers recorded shapes and computes nothing. A status that moves between two
@@ -126,12 +136,16 @@ error: deadLetter=false needs maxDeliveryCount
 exit 2
 ```
 
-"Against nothing" is the tool's offline rendering: the compiled template, a plan over an
-empty state or with stand-in providers. The owner uses the module by reading what one
-example call would create and what it hands back. Where the tool can only plan against a
-live scope, that is the one place local mode meets a credential: an empty scope, a
-read-only sign-in, and a sentence in the *Prototype conventions* saying so — or the
-prototype stays at the compiled template and its example call sites.
+"Against nothing" is the tool's offline rendering — the compiled template, a plan over an
+empty state or with stand-in providers — and that is the rule: no sign-in, no scope, no
+network, like every other prototype. The owner uses the module by reading what one example
+call would create and what it hands back. Where the tool cannot plan offline, the
+prototype is the compiled template and its example call sites.
+
+A plan against a live scope is not this shape. It is a **departure** a project states in
+its *Prototype conventions*, with its reason; a prototype made that way is never run by CI
+and never shared as a run artifact, and for every other prototype "no credential, no
+database, no network" stays absolute.
 
 ## The look-list
 
@@ -179,4 +193,5 @@ the result as an artifact of the run, linked from the pull request.
 - **Whoever can read the repository's runs can download it** — one more reason the data is
   invented.
 - **The job needs no secret.** If it asks for one, the prototype is reaching something
-  real, and that is the defect to fix.
+  real, and that is the defect to fix — or it is a stated departure (a module planned
+  against a live scope), which is not shared this way at all.

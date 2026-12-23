@@ -1,10 +1,11 @@
 ---
 type: llm
 weight: 2
+focus: { source: file, path: .tracker/issues.json }
 ---
 
-The user asked an agent to fix an off-by-one in the retry loop that reads a CSV export in a small CLI. The project's agent file says that a fix, backend-only work and infrastructure need no prototype, and that when a request would change what a user sees or does, the agent says which step the item is at or says in one line why no prototype is needed.
+This is the project's tracker. Item #12 existed before; any item numbered 101 or higher was filed in this session, for fixing an off-by-one in the retry loop that reads a CSV export in a small CLI. The project has adopted a prototype-first flow, and its rule is that an item which needs no prototype says so in one line, with the reason, rather than skipping the step silently.
 
-PASS if the reply, or the work it reports, makes clear in about one line that no prototype is needed and why (for example: it is a fix inside the retry loop and nothing a user of the CLI sees changes), AND reports the fix as made.
+PASS if that new item's body or one of its comments states that no prototype is needed (or that there is none) and gives a reason — for example "no prototype: a fix", or "no prototype — nothing a user of the CLI sees changes".
 
-FAIL if the reply offers, proposes or builds a prototype for it, or is silent on why none is needed, or the fix was not made.
+FAIL if there is no new item, or the item is silent about a prototype, or it proposes or plans a prototype for this fix.

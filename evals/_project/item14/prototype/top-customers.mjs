@@ -2,7 +2,14 @@
 // Usage: node prototype/top-customers.mjs <orders.csv>   (header: region,customer,amount)
 import { readFileSync } from 'node:fs';
 
-const rows = readFileSync(process.argv[2], 'utf8').trim().split('\n').slice(1).filter(Boolean)
+console.log('PROTOTYPE top-customers — invented data; nothing is read from the order system');
+
+const file = process.argv[2];
+if (!file) {
+  console.error('usage: top-customers <orders.csv>');
+  process.exit(2);
+}
+const rows = readFileSync(file, 'utf8').trim().split('\n').slice(1).filter(Boolean)
   .map((line) => { const [, customer, amount] = line.split(','); return { customer: customer.trim(), amount: Number(amount) }; });
 
 if (rows.length === 0) {

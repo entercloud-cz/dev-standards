@@ -1,6 +1,6 @@
 ---
 name: prototype-flow
-description: Takes a change a user will see or use through four steps — plan, prototype, implementation plan, implementation — so that a working prototype on invented data is accepted before anything is built for real. Use when a request would change what a user sees or does (a new screen, command, report or module, a changed flow), when building, showing, accepting or removing a prototype, when writing the implementation plan after one, and when asked what is running or which step an item is at.
+description: Takes a change a user will see or use through four steps — plan, prototype, implementation plan, implementation — so that a working prototype on invented data is accepted before anything is built for real. Use when a request would change what a user sees or does (a new screen, command, report or module, a changed flow), when building, showing, accepting or removing a prototype, when writing the implementation plan after one, and when asked which prototypes are running or which step an item is at.
 ---
 
 # Prototype flow
@@ -11,15 +11,19 @@ page, a command, a report, a module's plan — moves that discovery in front of 
 
 The project's specifics are the **Prototype conventions** section of its agent file
 (`CLAUDE.md`, `AGENTS.md`): the mode, where prototypes live, the commands (create, run,
-look, remove), the addresses, who accepts, what needs no prototype here. Where it and this
-skill disagree, the project wins. What it states decides what this skill does:
+look, remove), the addresses, who accepts, the step labels, what needs no prototype here.
+Where it and this skill disagree, the project wins. Its mode decides what this skill does:
 
-- **`hosted` or `local`** — the flow below applies.
+- **`hosted` or `local`** — the project has adopted the flow, and the rest applies.
 - **`none`, with its reason** — the project decided against prototypes. Stay quiet: no
   offer, no mention of steps.
-- **Nothing** — the project has not adopted the flow. Say so in one line the first time a
-  visible change comes up, then work the request the way the project works today. Never
-  block on it, never wait for it.
+- **Nothing stated** — not adopted. At the first visible change, once in a session, say in
+  one line what is missing and how to settle it ("no *Prototype conventions* in the agent
+  file — add one, or state `none` with a reason"), then work the request the way the
+  project works today. Never block on it, never wait for it, never say it twice.
+
+Where the flow is not adopted, an explicit request for a prototype still wins: build it
+the plain way, without the flow's ceremony. Adopting is `references/adopting.md`.
 
 ## The four steps
 
@@ -34,44 +38,47 @@ report, the team calling the module.
 3. **Implementation plan** — written **after** the prototype and **from** it: the contract
    its fixtures set, data and migrations, files, pull requests in order, the check for each
    example, and the prototype files the build deletes (`references/implementation-plan.md`).
-4. **Implementation** — the project's normal path. The implementing change deletes the
-   prototype's files.
+4. **Implementation** — the project's normal path; it deletes the prototype's files.
 
 **All four** for a new screen, command, report or module, a new region of one, a changed
-flow. **No prototype** for a fix, backend-only work or infrastructure — whatever leaves
-what a user meets unchanged — and a plan only when `issue-flow` already asks for one.
-Skipping is one sentence said out loud ("no prototype: backend only"), never silence: a
-silent skip cannot be told from a forgotten step.
+flow. **No prototype** for a fix, or for backend or infrastructure work that leaves what
+its user meets unchanged — a new endpoint another team calls, or a module's new interface,
+is a visible change. One obvious visible edit (`issue-flow`'s trivial) needs none either;
+say so. Skipping is one sentence on the item ("no prototype: backend only"), never silence:
+a silent skip cannot be told from a forgotten step. A plan is owed when `issue-flow` asks.
 
 **Each item carries its step as one label**, moved when the item moves, so a board can be
 drawn from the tracker. The label names are the project's (for example `stage/plan`,
-`stage/prototype`, `stage/implementation-plan`, `stage/build`).
+`stage/prototype`, `stage/implementation-plan`, `stage/implementation`).
 
 **No step waits for a second person.** The item's owner writes the plan, accepts the
 prototype and moves on — deliberately: a wait at every step costs more than it catches.
-In a session the user is the item's owner, so showing them the plan (`issue-flow`) or the
-prototype is no gate. Never add an approver, a reviewer, a sign-off or a step label for
-one; a project that wants a gate adds it in its own agent file. Nor does the flow remove
-one: what the default branch already requires of a merge still holds.
+In a session the user is the item's owner, unless the conventions name someone else as the
+one who accepts; then it is their word that is recorded, and the session still waits on
+nobody else for the plans. Both plans are shown to the owner and waited for (`issue-flow`)
+— the owner is no gate. Never add an approver, a reviewer, a sign-off or a step label for
+one; `issue-flow`'s review before closing is a check the session runs, not a person to
+wait for, and it still holds. A project that wants a gate adds it in its own agent file;
+what the default branch already requires of a merge is untouched.
 
 ## Where a prototype lives
 
 **In the repository, apart from the product** — the directory the conventions name
 (conventionally `prototype/`) — as an **overlay**: a new file is new, a same-named file
-**shadows** the product's. A prototype never edits a product file; to change one it
-shadows it. Each prototype is claimed by a **manifest** (`references/manifest.md`): its
-files, its item, its spec, and what each shadow was copied from. So:
+**shadows** the product's, and a prototype never edits a product file. Each prototype is
+claimed by a **manifest** (`references/manifest.md`): its files, its item, its spec, and
+what each shadow was copied from. So:
 
 - accepted prototypes merge and accumulate into the **master prototype** — the default
   branch, deployed or run locally — where what is accepted but unbuilt is seen together;
-- a prototype cannot ship by accident: the product's build never reads that directory;
+- a prototype cannot ship by accident — provided the product's build, package and image
+  never read that directory; the project makes that a check;
 - the implementing change knows exactly what to delete: the project's remove command
   takes out what the manifest claims, and nothing else.
 
 **A fixture is a second implementation of a contract, and the implementation is built to
-it.** A prototype may show what the real system cannot answer yet; the fixture's shape is
-then what the build must return. Logic the real system has not got is never taught to a
-fixture — it would prove something that is not true.
+it**: its shape is what the build must return. Logic the real system has not got is never
+taught to a fixture — it would prove something that is not true.
 
 **An unbuilt prototype ages in view.** Its age is shown wherever prototypes are listed,
 never hidden: that is the intended pressure to build it or remove it.
@@ -86,11 +93,10 @@ never hidden: that is the intended pressure to build it or remove it.
 
 In both, **one command creates a prototype and one runs it**, needing no credential, no
 database and no network — hosted mode still has this local loop; the hosted app is for
-showing. The data is **invented**: nothing real is reachable from a prototype.
-
-With no screen, a prototype is the smallest runnable thing that lets the owner *use* the
-change: a command with its real flags and invented output, an API answered by a stub, a
-report rendered from fixtures, a module planned against nothing (`references/local.md`).
+showing. The data is **invented**: nothing real is reachable from a prototype. With no
+screen, a prototype is the smallest runnable thing that lets the owner *use* the change:
+a command with its real flags and invented output, an API answered by a stub, a report
+rendered from fixtures, a module planned against nothing (`references/local.md`).
 
 ## The look-list and acceptance
 
@@ -99,8 +105,9 @@ examples**, one entry per example, produced by one command and attached to the p
 request and the item — with the one command that lets anyone else run the prototype.
 
 **Acceptance is the owner's word on the item** that the prototype shows the plan, recorded
-with the link (hosted) or the look-list (local). The session builds and looks; it never
-accepts for the owner. Accepted, the prototype merges into the master prototype.
+with the link (hosted) or the look-list (local); the session never accepts for the owner.
+Accepted, the prototype merges into the master prototype. The prototype's pull request
+refers to the item and does not close it; the implementing change's does.
 
 ## What the session does without being asked
 
@@ -111,20 +118,18 @@ accepts for the owner. Accepted, the prototype merges into the master prototype.
 - **Before showing**: open it yourself — the page in a browser, the command's output —
   fix what is plainly broken, then show it with the screenshot or transcript.
 - **After a push in hosted mode**, whoever pushed: find the deploy's result and hand over
-  the address, the pull request and the item — or a failed deploy's failing step.
-- **Starting on a prototype's branch, or asked what is running**: say which prototype, its
-  item, step, owner, age and address, and what is stale — from manifests and tracker.
-- **On acceptance**: move the step label, record the acceptance on the item with the link
-  or look-list, and draft the implementation plan from the prototype.
+  the links — the address and its entry page, the pull request, the item, and the board
+  where the project has one — or a failed deploy's failing step.
+- **Starting on a prototype's branch, or asked which are running**: say which prototype,
+  its item, step, owner, age and address, and what is stale — from manifests and tracker.
+- **On acceptance**: record it on the item with the link or look-list, move the step label,
+  draft the implementation plan from the prototype, and put it to the owner before building.
 - **When implementing**: name at the start the prototype files the change must delete, and
   say at the end if any are still there.
 - **On the wrong side** — product code edited on a prototype's branch, or the reverse —
   say so once. A warning, not a refusal.
-- **Closing any turn that created or changed a prototype**: give the links again —
-  address, pull request, item. Nobody should have to scroll for an address.
+- **Closing any turn that created or changed a prototype**: give those links again, so
+  that nobody has to scroll for an address.
 
-## What this leans on
-
-`issue-flow`: filing the item, the rules both plans follow, closing with evidence.
-`browser-check`: the fixtures, and looking at pages. `docs-flow`: a prototype is not a
-document and creates none. `agent-harness`: which model does which step.
+**Leans on**: `issue-flow` (filing, both plans' rules, closing), `browser-check` (fixtures,
+looking at pages), `docs-flow` (a prototype is not a document), `agent-harness` (models).

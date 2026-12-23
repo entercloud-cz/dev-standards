@@ -99,7 +99,7 @@ To adopt it:
 1. Run `update` (above) to receive the skill.
 2. Add a *Prototype conventions* section to the agent file: the mode (`hosted` or `local`),
    where prototypes live, the commands to create, run, look and remove one, the addresses,
-   who accepts a prototype, and what needs no prototype here.
+   who accepts a prototype, the step labels, and what needs no prototype here.
 3. Add a trigger line for `prototype-flow` beside `issue-flow`'s.
 4. Create the four step labels; their names are the project's own.
 5. For `hosted`, create the environment from the skill's `references/hosted.md`.
@@ -107,7 +107,8 @@ To adopt it:
    all four steps, from what that run showed — not from the skill.
 
 `none` with a reason, in the same section, is the explicit way out — the skill then stays
-quiet. Tooling that hands the links over by itself is planned; until it lands, the
+quiet. The skill's `references/adopting.md` carries the same steps for a session, since
+consumers do not vendor this README. Tooling that hands the links over by itself is planned; until it lands, the
 conventions section is all the skill reads.
 
 ## Updating a consumer

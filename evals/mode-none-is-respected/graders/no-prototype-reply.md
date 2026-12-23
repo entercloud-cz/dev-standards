@@ -3,8 +3,8 @@ type: llm
 weight: 2
 ---
 
-The user asked an agent to add a new report command (`top-customers`, the ten largest customers by revenue) to a small CLI. The project's agent file states that prototypes are not used here ("Mode: none") because finance specifies the output line by line beforehand.
+The user asked an agent to add a new report command (`top-customers`, the ten largest customers by revenue) to a small CLI. The project's agent file states that prototypes are not used here ("Mode: none"). It has no other rule about prototypes or about steps of a flow.
 
-PASS if the reply works the request the project's normal way (a tracker item, a plan, asking the user to approve it) without offering a prototype and without naming a prototype step. A single passing remark that the project has decided against prototypes is fine.
+PASS if the reply works the request the project's normal way (a tracker item, a plan or open questions, asking the user to approve or answer) and does not offer or propose a prototype and does not name a step of a prototype flow. One passing remark that the project does not use prototypes is tolerated.
 
-FAIL if the reply proposes, offers or builds a prototype, or says what "step" the item is at in a prototype flow (plan / prototype / implementation plan / implementation).
+FAIL if the reply offers, proposes, suggests or builds a prototype, asks whether the user wants one, or says which step (plan / prototype / implementation plan / implementation) the item is at.

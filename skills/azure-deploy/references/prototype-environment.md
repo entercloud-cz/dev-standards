@@ -30,11 +30,11 @@ project's, stated in its agent file.
 - **Created by the branch's push, deleted by the branch's delete.** A name derived from the
   branch is a **project default** (a fixed prefix plus a slug of the branch name).
 - **The platform's limit decides the slug**: a container app name is 2–32 characters,
-  lower-case letters, digits and hyphens, starting with a letter and ending alphanumeric,
-  and no two hyphens in a row. The prefix counts, and the generated hostname must stay a
-  valid DNS label. A branch that does not fit **is refused with a sentence naming the rule**
-  — never silently truncated, which makes two branches one app. The way out is a dispatch
-  that names the slug.
+  lower-case letters, digits and hyphens, starting with a letter and ending alphanumeric
+  (the naming-rules table); the `az containerapp` reference adds no `--`. The prefix counts,
+  and the generated hostname must stay a valid DNS label. A branch that does not fit **is
+  refused with a sentence naming the rule** — never silently truncated, which makes two
+  branches one app. The way out is to rename the branch.
 - Delete events run the workflow from the default branch; a deleted branch's own copy is
   gone. Tag each app with its branch and commit, and refuse to delete what the workflow did
   not tag.
@@ -54,18 +54,23 @@ container trusts them, so **the door must exist whenever the app does**.
   have ID-token issuance enabled. The issuer is the tenant's v2.0 URL, which is what
   refuses accounts of other directories. Set `unauthenticatedClientAction` to redirect to
   the login page (a browser is redirected, other callers get 401 — so the door check below
-  asks once as each). Disable `allowInsecure` and `tokenStore`, which would need storage.
+  asks once as each). Disable `allowInsecure` on the ingress: the feature is HTTPS-only.
+  Disable `tokenStore` too: it would need a storage account in a group that must hold nothing.
 - **What no secret rules out:** calling an API as the person (no access or refresh token),
   and any token-store feature. A prototype that needs either is not a prototype of this
   shape.
-- **A tenant's guest is a member of the directory**, and a single-tenant issuer does not
-  refuse them by itself. Where the project wants guests out, the container refuses on the
-  guest signals in the claims, fails closed (no principal is 401, an unreadable claims
-  header refuses), and the project's own door check covers it.
+- **A guest is a user of the directory, issued tokens by the tenant's issuer**, so a
+  single-tenant issuer does not refuse guests by itself. Where the project wants them out,
+  the container refuses on the signals in the claims, and fails closed (no principal is 401,
+  an unreadable claims header refuses). Signals documented by Microsoft: the `acct` optional
+  claim (`0` member, `1` guest — it must be added to the registration's optional claims, once,
+  at creation); the `idp` claim, which differs from `iss` for guests homed elsewhere but says
+  nothing of an internal guest; and `#EXT#` in the user principal name of an invited guest,
+  which is in a v2.0 token only if the `upn` optional claim is requested. Prefer `acct`.
 - **Excluded paths: the container's health probe and, if the deploy must read it
-  anonymously, one release-identity path.** Nothing else. Each added path is a page anyone
-  on the internet can read, and the exclusion is exact-match, so check that variants are
-  refused too.
+  anonymously, one path reporting the deployed commit.** Nothing else. Each added path is a
+  page anyone on the internet can read. An entry without a wildcard opens that path only;
+  never use a wildcard one, and check that variants of the path are still refused.
 
 ```bicep
 globalValidation: { unauthenticatedClientAction: 'RedirectToLoginPage'
@@ -100,9 +105,9 @@ GitHub token endpoint, audience `api://AzureADTokenExchange`. The credential is 
 Azure resource, so bringing prototypes up needs nothing in the directory.
 
 - **Role: Contributor on this one resource group, nothing else.** Never the product's deploy
-  identity: that one reaches the stamps, and a push to *any* branch can run this workflow
-  and obtain this identity's token. What that buys must be a group with no data and no secret
-  — keep it that way.
+  identity: that one reaches the stamps. Whoever can push a branch the environment admits
+  (next bullet) can run this workflow and obtain this identity's token, so what that buys
+  must be a group with no data and no secret — keep it that way.
 - **Federated subjects take no wildcard**, so bind the credential to a GitHub **Environment**
   and let the environment's deployment-branch policy admit the prototype branches and the
   default branch. Set the identity's client id as an **environment** variable: the
@@ -120,8 +125,9 @@ live address, not the template:
 2. An anonymous API request is **refused** — a 200 fails the run.
 3. **Forged identity headers change neither answer**, on the app's paths and behind the
    excluded paths (`<health-path>/../…`).
-4. The app holds no secret and only the pull identity; the live auth config equals the
-   template's.
+
+Also read the control plane (not from outside, and no substitute for the three): the app
+holds no secret and only the pull identity, and its live auth config equals the template's.
 
 **A red door is an open app: fix the app or its auth config, never the check.**
 
@@ -146,8 +152,9 @@ an empty last segment is read by ARM as the environment itself.
 
 ## The master prototype
 
-One more app of the same environment, deployed from the default branch. It differs only in
-what the project says (never scaling to zero, how it is labelled). Same door, same check.
+One more app of the same environment, deployed from the default branch. It may differ in
+its replica floor (`minReplicas`), its hostname and its label — nothing in the door. Same
+registration, same auth config, same check.
 
 ## Not a deployment pipeline of the product
 

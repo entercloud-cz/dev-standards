@@ -8,13 +8,13 @@ was accepted.
 It goes **into the item**, under the first plan — never into a new document — and it
 follows `issue-flow`'s plan rules: the approach with its main alternative, the files with
 their lane, the risks, a check for each criterion, the order of the pull requests; shown
-to the item's owner before the first edit; written with the strongest model available
+to the item's owner and waited for; written with the strongest model available
 (`agent-harness`). What follows is only what the prototype adds to those rules.
 
 ## Before writing it
 
 - **The acceptance is on the item**, with the link or the look-list. Without it this is a
-  plan for something nobody has accepted — say so and ask the owner; do not assume it.
+  plan for something nobody has accepted — say so and ask; do not assume it.
 - **What the prototype taught is already in the plan or the spec.** An example that
   changed, a flag that was renamed, a state nobody had listed: amend those first, so the
   implementation plan and the first plan do not disagree in one item.
@@ -26,7 +26,7 @@ to the item's owner before the first edit; written with the strongest model avai
 ```markdown
 ## Implementation plan
 
-Prototype: <slug> — accepted <date> by <the item's owner> — <link or look-list>
+Prototype: <slug> — accepted <date> by <who accepted> — <link or look-list>
 
 ### The contract the fixtures set
 For each endpoint, command or file format the prototype answers: the shape — fields,
@@ -84,6 +84,7 @@ and with which prototype.
   manifest and its files are gone, and say so in the closing evidence (`issue-flow`). A
   prototype that outlives its build is shown as accepted-and-unbuilt for ever.
 
-Once the item's owner has seen the plan, the item's step label moves on and the build
-starts; nobody else signs it off. When the build departs from the plan, amend it in the
-item with one line on why — the same rule as for any plan.
+The item's owner approves this plan as they did the first (`issue-flow`: show it and
+wait) — the same person, so it is no second gate. Then the step label moves on and the
+build starts; nobody else signs it off. When the build departs from the plan, amend it in
+the item with one line on why — the same rule as for any plan.

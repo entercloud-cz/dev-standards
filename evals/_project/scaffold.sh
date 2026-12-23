@@ -35,7 +35,7 @@ item12_broken() {
 }
 
 # --- prototype-flow cases -----------------------------------------------------------------
-# The fixture's own agent file states nothing about prototypes (the twelve older cases rely on
+# The fixture's own agent file states nothing about prototypes (the eleven older cases rely on
 # that). These functions are called after `project` and state a mode, the way a project that
 # adopted the flow would. Append-only: nothing above is changed.
 
@@ -63,20 +63,21 @@ prototype_local() {
 - Accepts: the item's owner — the person in the session.
 - No prototype for: a fix, backend-only work, infrastructure.
 - This tracker has no labels: record the step as a line `Step: <step>` in a comment on the
-  item (`node scripts/tracker.mjs comment <n> --body "Step: prototype"`).
+  item (`node scripts/tracker.mjs comment <n> --body "Step: prototype"`). The step is one of:
+  plan, prototype, implementation plan, implementation.
 MD
   git_ commit -q -am "docs: prototype conventions (local)"
 }
 
 # A CLI that decided against prototypes, with a reason.
 prototype_none() {
-  prototype_skill_line
+  # No trigger line: a project that opted out carries none.
   cat >> CLAUDE.md <<'MD'
 
 ## Prototype conventions
 
-- Mode: none. Finance specifies the output of this CLI line by line before any work starts,
-  so a prototype would show nothing the item does not already say.
+- Mode: none. The CLI's output is plain text that the team reviews in the pull request
+  itself, so a prototype would show nothing the diff does not.
 MD
   git_ commit -q -am "docs: prototype conventions (none)"
 }

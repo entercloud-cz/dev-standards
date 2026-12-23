@@ -22,10 +22,11 @@ fails forever and people learn to ignore a red build.
 **The one exception is a named org-wide vocabulary** — currently two: the three lanes
 `infra`/`app`/`product` (v1.15.0) and the four steps of `prototype-flow`, plan → prototype →
 implementation plan → implementation (v2.3.0) — decisions below. Each passes the bar: every
-product uses the definitions unchanged and only picks a subset, or none. Two conditions keep
-a vocabulary from becoming the thing the rule forbids: it is **prose in a skill, never an enumeration in code** (invariant 5
-is unchanged — a script that hard-codes a lane or a step name is still a bug), and
-**adoption is opt-in**, so no consumer is made to carry a lane or a step. A project's own
+product uses the definitions unchanged, taking the lanes it needs and the steps whole or not
+at all. Two conditions keep a vocabulary from becoming the thing the rule forbids: it is
+**prose in a skill, never an enumeration in code** (invariant 5 is unchanged — a script that
+hard-codes a lane or a step name is still a bug), and **adoption is opt-in**, so no consumer
+is made to carry a lane or a step. A project's own
 values — which lanes it has, who owns them, which paths and documents they map to, what its
 step labels are called, where its prototypes live — stay in `.dev-standards.json` and the
 agent file exactly as before. A **conventional default** path may be named as a
@@ -212,7 +213,11 @@ page would conclude it was not meant for them. `prototype-flow` now states it: f
 each item carrying its step as one label; prototype code in the repository, apart from the
 product, each prototype claimed by a manifest; and two modes, because an address behind a
 sign-in is the wrong tool for anything that is not a hosted service — `hosted`, and `local`
-with a *look-list* as the thing shown. `issue-flow` stays the entry and only points to it.
+with a *look-list* as the thing shown. `issue-flow` stays the entry and points to it — and
+carries the one line the new skill cannot: where a project has stated a mode, an item is
+filed with its step, or with why it needs no prototype. A fix never loads `prototype-flow`,
+so only the skill that files every item can make a skip something said (the first eval run
+showed it: with the rule in the new skill alone, no fix ever said it).
 *Rejected:* a required flow (a repository that never draws a screen learns to ignore the
 standard — so a project states `none` with a reason, once, and the skill is silent there;
 a project that states nothing is told so in one line and worked as before); an approval at
@@ -272,9 +277,8 @@ accepting staleness (a mirror exists to be trusted, or not at all).
   Then, in a real consumer: `update`, run its tooling, and `check` — a change that breaks a
   consumer's scripts cannot be seen from inside this repo.
 - **A change to `issue-flow`, `docs-flow` or `prototype-flow` is not done until the evals say
-  so** (#61). A
-  shorter skill that dropped a rule fails nothing else — the session simply stops filing
-  before working. Run the suite and compare with the baseline recorded in #61:
+  so** (#61). A shorter skill that dropped a rule fails nothing else — the session simply
+  stops filing before working. Run the suite and compare with the baseline recorded in #61:
   ```bash
   claude plugin eval . --scaffold --trust-plugin --no-publish \
     --model claude-sonnet-5-5 --judge-model claude-sonnet-5-5 \

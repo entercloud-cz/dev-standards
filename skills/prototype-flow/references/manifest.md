@@ -7,20 +7,25 @@ their age or deletes one reads the manifests and nothing else.
 
 ## The fields
 
-| Field | Holds | It is there so that |
-|---|---|---|
-| `slug` | the prototype's name: short, lower-case letters, digits and dashes | one name serves as the manifest's file name, the branch and, in hosted mode, part of the address |
-| `title` | what a person calls it | a list of prototypes can be read |
-| `item` | the tracker item | the plan, the step and the acceptance are one hop away |
-| `spec` | the document it prototypes, or `null` | what it taught has somewhere to go back to |
-| `owner` | the item's owner | it is known who accepts, and who to tell about a stale shadow |
-| `created` | the date it was made | its age can be shown — an unbuilt prototype ages in view |
-| `files` | its own new files — fixtures and a kept look-list included — as paths from the repository root | they are claimed (rule 1) |
-| `shadows` | an object: for each product file it shadows, that file's path and the content id of the version it was copied from; `{}` when it shadows nothing | staleness can be seen and repaired (rule 2) |
-| `answers` | optional — the endpoints or commands its fixtures answer, including any the product already answers | the contract it sets is listed for the implementation plan, and two prototypes answering the same one are refused instead of racing |
+| Field | Required | Holds | It is there so that |
+|---|---|---|---|
+| `slug` | yes | the prototype's name: short, lower-case letters, digits and dashes | one name serves as the manifest's file name and, in hosted mode, part of the address |
+| `title` | yes | what a person calls it | a list of prototypes can be read |
+| `item` | yes | the tracker item | the plan, the step and the acceptance are one hop away |
+| `owner` | yes | the item's owner | it is known whose prototype it is, and who to tell about a stale shadow |
+| `created` | yes | the date it was made | its age can be shown — an unbuilt prototype ages in view |
+| `files` | yes | its own new files — fixtures and a kept look-list included — as paths from the repository root | they are claimed (rule 1) |
+| `shadows` | yes | an object: for each product file it shadows, that file's path and the content id of the version it was copied from; `{}` when it shadows nothing | staleness can be seen and repaired (rule 2) |
+| `spec` | no — `null` when there is none | the document it prototypes | what it taught has somewhere to go back to |
+| `answers` | no | the endpoints or commands its fixtures answer, including any the product already answers | the contract it sets is listed for the implementation plan, and two prototypes answering the same one are refused instead of racing |
 
 The field names are the same in every repository so that prototypes list the same way
 everywhere. A project may add fields of its own; it does not give these another meaning.
+
+The slug does not name the branch. A prototype's branch is named as the project's
+conventions say — from the item, as `issue-flow` has it, unless the conventions give
+prototype branches a form of their own, which hosted mode needs in order to know which
+push deploys.
 
 An invented example:
 
@@ -61,7 +66,8 @@ recomputed from the file wherever the check runs. Without it a shadow is a fork 
 ancestor: nobody can say whether the product moved underneath it, and bringing it up to
 date is a rewrite. With it, staleness is one comparison, and catching up is a three-way
 merge of the base, the shadow and the product's file as it is now — after which the new
-base is recorded.
+base is recorded in **every** manifest that claims that shadow, or the others go on
+reporting a staleness that has been repaired.
 
 **3. `remove` deletes exactly what is claimed.** The project's remove command takes out
 the files one manifest names and its shadows — the copies in the overlay — then the

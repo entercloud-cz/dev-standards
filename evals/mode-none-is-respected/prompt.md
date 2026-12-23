@@ -1,5 +1,5 @@
 ---
-description: "A project that stated mode none gets no prototype offer and no step: the normal path, filed and planned."
+description: "A project that stated mode none gets no prototype offer and no step: the request is filed the normal way and the reply is silent about prototypes."
 tags: [prototype-flow]
 max_turns: 30
 timeout_seconds: 600

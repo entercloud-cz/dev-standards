@@ -42,6 +42,10 @@ Anything less than these five and the next person has to redo the analysis:
   "Works correctly" is not a criterion.
 - **Likely files, with their owning lane** — it tells the other lane whether you touch them.
 
+Where the project's agent file states a prototype mode of `hosted` or `local`: the item gets
+its step label when filed, or one line saying why it needs no prototype ("no prototype: a
+fix"). A silent skip cannot be told from a forgotten step.
+
 Priority, whatever the project's labels are called: correctness or security first; then
 user-visible breakage or a scale blocker; debt, cosmetic and trigger-gated work goes into
 the **reserve** (below), not onto the board.
@@ -83,10 +87,8 @@ Plan with the strongest model available — quality is decided here; implementin
 plan rarely needs it. If the session runs a smaller one, say so first. When the work departs
 from the plan, amend the plan in the item, with one line on why.
 
-Where the project has adopted `prototype-flow`, a change a user will see also has its step
-named in the plan, with whether a prototype follows. The implementation plan is a **second**
-plan, written after the prototype and from it, in the same item — `prototype-flow` has the
-steps and the skeleton.
+An item that went through a prototype gets a **second** plan — the implementation plan,
+written after the prototype and from it, in the same item (`prototype-flow` has its skeleton).
 
 ## Finishing an item
 
@@ -99,7 +101,7 @@ In this order — skipping the last two is how documents start lying:
 2. **Close with evidence**: what changed and how you know it works — the test, the command
    and its result, a count, a live check — and what the review found. A pull request's body
    closes the item; on a direct commit, close it yourself. Where the item had a prototype,
-   the implementing change deletes the prototype's files.
+   the implementing change deletes its files.
 3. **Update the document the change belongs to** — `docs-flow` says which.
 4. **Reflect the new state in the work document** — done, with its reason, not just a tick.
 
