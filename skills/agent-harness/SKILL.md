@@ -57,9 +57,10 @@ of calls.
 
 | Work | Model | Because |
 |---|---|---|
-| Planning a non-trivial item; reviewing one | the strongest available (`opus`, `fable`) | quality is decided here |
+| Planning a non-trivial item, or the implementation plan after a prototype; reviewing one | the strongest available (`opus`, `fable`) | quality is decided here |
+| Building a prototype | the strongest for the first screen or shape, then `sonnet` | until accepted it is a design decision |
 | Implementing an approved plan | `sonnet` | the decisions are already made |
-| One-step mechanical work — locate, run the tests, summarise a log | `haiku`, `effort: low` | a fraction of the price, and enough |
+| One-step mechanical work — locate, run the tests, summarise a log; looking at a prototype (run, screenshot, transcript, link lookup) | `haiku`, `effort: low` | a fraction of the price, and enough |
 
 - **Name the model in every subagent definition.** Without `model:` a subagent runs on the
   session's model — the built-in Explore does too — which is usually the most expensive.

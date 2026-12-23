@@ -1,0 +1,16 @@
+{
+  "slug": "top-customers",
+  "title": "Top customers report",
+  "item": 14,
+  "spec": null,
+  "owner": "item-owner",
+  "created": "2026-12-14",
+  "files": [
+    "prototype/top-customers.mjs",
+    "prototype/top-customers.look.txt",
+    "prototype/fixtures/orders.csv",
+    "prototype/fixtures/few.csv",
+    "prototype/fixtures/empty.csv"
+  ],
+  "shadows": {}
+}

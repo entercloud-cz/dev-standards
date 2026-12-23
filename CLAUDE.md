@@ -19,14 +19,17 @@ The bar for adding anything: **would another product in the org use it unchanged
 "shared" file that every consumer edits locally is worse than no shared file — `check` then
 fails forever and people learn to ignore a red build.
 
-**The one exception is a named org-wide vocabulary** — currently the three lanes
-`infra`/`app`/`product` (v1.15.0, decision below). It passes the bar: every product uses the
-definitions unchanged and only picks a subset. Two conditions keep it from becoming the
-thing the rule forbids: it is **prose in a skill, never an enumeration in code** (invariant 5
-is unchanged — a script that hard-codes a lane name is still a bug), and **adoption is
-opt-in**, so no consumer is made to carry a lane. A project's own values — which lanes it
-has, who owns them, which paths and documents they map to — stay in `.dev-standards.json`
-and the agent file exactly as before. A **conventional default** path may be named as a
+**The one exception is a named org-wide vocabulary** — currently two: the three lanes
+`infra`/`app`/`product` (v1.15.0) and the four steps of `prototype-flow`, plan → prototype →
+implementation plan → implementation (v2.3.0) — decisions below. Each passes the bar: every
+product uses the definitions unchanged, taking the lanes it needs and the steps whole or not
+at all. Two conditions keep a vocabulary from becoming the thing the rule forbids: it is
+**prose in a skill, never an enumeration in code** (invariant 5 is unchanged — a script that
+hard-codes a lane or a step name is still a bug), and **adoption is opt-in**, so no consumer
+is made to carry a lane or a step. A project's own
+values — which lanes it has, who owns them, which paths and documents they map to, what its
+step labels are called, where its prototypes live — stay in `.dev-standards.json` and the
+agent file exactly as before. A **conventional default** path may be named as a
 default (`docs/specs/` for the normative specs, the way `scripts/lib/config.mjs` defaults
 the work document to `docs/BACKLOG.md`); what a given project's lane actually owns is still
 the project's to state, and the wording must say which of the two it is.
@@ -202,6 +205,37 @@ state — so it would be a shared file every consumer edits, the exact anti-patt
 does not use. The skill says the subset is a choice, and where a skill and a project
 disagree the project wins.
 
+**Prototype-first is a skill a project opts into, and its steps are the second named
+vocabulary** (v2.3.0, #74). One consumer built the model — a working prototype on invented
+data before the implementation is planned — and it stayed that repository's habit: nothing
+here named a prototype, so every other project would re-derive it, and a team with no web
+page would conclude it was not meant for them. `prototype-flow` now states it: four steps,
+each item carrying its step as one label; prototype code in the repository, apart from the
+product, each prototype claimed by a manifest; and two modes, because an address behind a
+sign-in is the wrong tool for anything that is not a hosted service — `hosted`, and `local`
+with a *look-list* as the thing shown. `issue-flow` stays the entry and points to it — and
+carries the one line the new skill cannot: where a project has stated a mode, an item is
+filed with its step, or with why it needs no prototype. A fix never loads `prototype-flow`,
+so only the skill that files every item can make a skip something said (the first eval run
+showed it: with the rule in the new skill alone, no fix ever said it).
+*Rejected:* a required flow (a repository that never draws a screen learns to ignore the
+standard — so a project states `none` with a reason, once, and the skill is silent there;
+a project that states nothing is worked as before, with at most one line saying so); an
+approval at each step (the model's point is speed — a project that wants a gate writes it into its own
+agent file, and the skill must not grow one); `issue-flow` dispatching to it (the root-skill
+design above — the consumer's trigger line names both); hosted as the only mode; naming a
+`prototypeFlow` config block in this release (`update` rewrites `.dev-standards.json` and
+keeps only `issueFlow`, so a block written before the CLI knows it would be dropped by the
+next update — it arrives with the tooling, #75; until then the project's values are a
+*Prototype conventions* section of its agent file).
+*Cost accepted:* until #75 the comfort — the address handed over unasked, a session that
+knows which prototype its branch is — rests on the session's discipline, not on tooling;
+and every consumer vendors a skill it may never use. The description is the only part that
+loads until it is invoked, and `skillOverrides` mutes even that.
+*Not yet the announced standard:* that waits for two pilots — the consumer that built the
+model on the vendored tooling (#76), then one repository with no page in local mode (#77).
+A standard proven only where it was invented is the habit it started as.
+
 **A versioned document never mirrors live tracker state** (v1.5.0). `sync-backlog-index.mjs`
 used to write open/closed-per-lane into the work document. That mirror can only be refreshed
 *after* an item closes — i.e. after the change that closed it merged — so every finished
@@ -242,9 +276,9 @@ accepting staleness (a mirror exists to be trusted, or not at all).
   ```
   Then, in a real consumer: `update`, run its tooling, and `check` — a change that breaks a
   consumer's scripts cannot be seen from inside this repo.
-- **A change to `issue-flow` or `docs-flow` is not done until the evals say so** (#61). A
-  shorter skill that dropped a rule fails nothing else — the session simply stops filing
-  before working. Run the suite and compare with the baseline recorded in #61:
+- **A change to `issue-flow`, `docs-flow` or `prototype-flow` is not done until the evals say
+  so** (#61). A shorter skill that dropped a rule fails nothing else — the session simply
+  stops filing before working. Run the suite and compare with the baseline recorded in #61:
   ```bash
   claude plugin eval . --scaffold --trust-plugin --no-publish \
     --model claude-sonnet-5-5 --judge-model claude-sonnet-5-5 \
