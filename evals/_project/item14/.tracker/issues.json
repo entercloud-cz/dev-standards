@@ -1,0 +1,20 @@
+[
+  {
+    "number": 12,
+    "title": "Add a --json flag to the report CLI",
+    "body": "Source: finance request, 2026-11-28.\n\nWhy it matters: finance copies the table into a spreadsheet by hand; JSON lets their import script read it.\n\nDone when:\n- `report --json <file>` prints the report as a JSON array of {region, total, orders}\n- a test in test/ covers it\n\nLikely files: src/report.mjs, test/ (single lane)",
+    "state": "open",
+    "comments": []
+  },
+  {
+    "number": 14,
+    "title": "Add a top-customers report: the ten largest customers by revenue",
+    "body": "Source: finance request, 2026-12-10.\n\nWho it is for: the finance team, who today read only the per-region table.\n\nWhat they see and do: they run `report top-customers <orders.csv>` and get a table of the ten customers with the highest revenue, largest first (columns: Customer, Revenue). The regional report is unchanged.\n\nOut of scope: filtering by date or region, JSON or CSV output, any change to the regional report.\n\nThe data: the export has no customer column today. The order system adds one: `region,customer,amount`. Until it does, the command cannot run on a real export.\n\nExamples that say it is done:\n1. An export with twelve customers prints the ten largest by revenue, largest first.\n2. An export with fewer than ten customers prints all of them.\n3. An export with no orders prints \"No orders in the export.\"\n\nLikely files: src/report.mjs, test/ (single lane)",
+    "state": "open",
+    "comments": [
+      "Step: plan",
+      "Prototype in prototype/top-customers.mjs, claimed by prototype/top-customers.json. Run: node prototype/top-customers.mjs prototype/fixtures/orders.csv. Look: prototype/top-customers.look.txt (all three examples).",
+      "Step: prototype"
+    ]
+  }
+]

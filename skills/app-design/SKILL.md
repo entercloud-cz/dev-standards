@@ -58,6 +58,11 @@ a short list:
 - **States** — empty, loading, error, permission-denied, designed rather than left to chance;
   an error belongs to the panel that failed, not the whole page.
 
+Where the project has adopted `prototype-flow`, a new module or surface is designed
+**through** a prototype, not ahead of one: the documents record what the prototype taught —
+the contract its fixtures set, the states it exposed — rather than a design written first
+and then found wrong.
+
 ## Open questions are not tasks
 
 Keep them in the product explanation under one rule: what is clearly a defect or a decision

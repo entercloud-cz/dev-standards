@@ -83,6 +83,11 @@ Plan with the strongest model available — quality is decided here; implementin
 plan rarely needs it. If the session runs a smaller one, say so first. When the work departs
 from the plan, amend the plan in the item, with one line on why.
 
+Where the project has adopted `prototype-flow`, a change a user will see also has its step
+named in the plan, with whether a prototype follows. The implementation plan is a **second**
+plan, written after the prototype and from it, in the same item — `prototype-flow` has the
+steps and the skeleton.
+
 ## Finishing an item
 
 In this order — skipping the last two is how documents start lying:
@@ -93,7 +98,8 @@ In this order — skipping the last two is how documents start lying:
    say when closing why not: the context that wrote a change is the worst at seeing its gaps.
 2. **Close with evidence**: what changed and how you know it works — the test, the command
    and its result, a count, a live check — and what the review found. A pull request's body
-   closes the item; on a direct commit, close it yourself.
+   closes the item; on a direct commit, close it yourself. Where the item had a prototype,
+   the implementing change deletes the prototype's files.
 3. **Update the document the change belongs to** — `docs-flow` says which.
 4. **Reflect the new state in the work document** — done, with its reason, not just a tick.
 

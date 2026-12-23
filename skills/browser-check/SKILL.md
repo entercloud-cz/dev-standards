@@ -36,6 +36,14 @@ Keep the **handshake**: the checker first asks the stub's `/__stub__` and refuse
 against anything that does not answer with the expected role — a stale server from another
 project on the same port would otherwise make every result nonsense with a straight face.
 
+## Alongside a prototype
+
+Where the project has adopted `prototype-flow`, the fixtures here are the prototype's data —
+one set, not two — and its look-list reuses this page check. To run the check against a
+prototype runtime, that runtime must answer the handshake: `/__stub__` returning the harness
+name, the repository root, the role the check asks for and the API prefix, exactly as
+`references/stub-server.mjs` does and `references/check-pages.py` verifies before any page.
+
 ## The discipline
 
 - **Fixtures, not mocks.** The stub answers recorded shapes and never grows logic the real

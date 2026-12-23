@@ -22,6 +22,9 @@ written up is `docs-flow`'s how-to role.
 **Writing or editing a workflow?** Read `references/github-actions.md` first — OIDC
 subjects, what-if, concurrency, required checks.
 
+**Hosting prototypes** (`prototype-flow` in hosted mode)? Read
+`references/prototype-environment.md` — per-branch apps behind built-in authentication.
+
 ## The stamp
 
 A **stamp** is one environment in one region, deployed from one entry-point template with one

@@ -13,6 +13,7 @@ for the parts of our working agreement that are not specific to any one product:
 | `azure-deploy` skill — Azure architecture and deployment discipline: Bicep layering, the two-pipeline ownership split, secret flows, GitHub Actions shape | `skills/azure-deploy/` | `.claude/skills/azure-deploy/` |
 | `db-migration` skill — schema-change discipline: guarded idempotent migrations, expand/contract, isolation seams | `skills/db-migration/` | `.claude/skills/db-migration/` |
 | `browser-check` skill — **opt-in** browser verification: fixture server + Playwright page checker, instantiated into a project only on invitation; stands alone since v2.0.0, when the vendored `webapp-testing` left (CLAUDE.md → decisions) | `skills/browser-check/` | `.claude/skills/browser-check/` |
+| `prototype-flow` skill — **opt-in per project**: a visible change goes plan → prototype → implementation plan → implementation, with a hosted or a local prototype | `skills/prototype-flow/` | `.claude/skills/prototype-flow/` |
 | `native-first` skill — build with what a template or framework already ships, and adapt it through its own extension points | `skills/native-first/` | `.claude/skills/native-first/` |
 | `agent-harness` skill — configuring Claude Code itself: quieting a skill, scoping one to files, pre-flight hooks, what to delegate and on which model (with starting-point subagents), shared vs local settings | `skills/agent-harness/` | `.claude/skills/agent-harness/` |
 | Issue-flow tooling — manifest-driven issue seeding + the deterministic reserve block, and `--emit` for the live tracker view | `scripts/` | `scripts/` |
@@ -20,7 +21,8 @@ for the parts of our working agreement that are not specific to any one product:
 | Reusable backlog workflow — reserve-block report + live lane view, both into the run summary; it never fails a run | `.github/workflows/dev-standards-backlog.yml` | `uses:` from a consumer workflow (starter caller written by `init`) |
 
 **Two of these are the working agreement; the rest are help.** `issue-flow` and `docs-flow`
-are invoked as a matter of course. Everything else is reached for when its subject is what
+are invoked as a matter of course (`prototype-flow` joins them only in a project that adopts
+it). Everything else is reached for when its subject is what
 you are actually doing — none of them is a gate, and skipping one needs no justification.
 The starter agent file `init` writes says this in the form a project can edit.
 
@@ -88,6 +90,25 @@ recording the source, the version and a hash per file. Then:
 
 **Why vendored copies rather than a submodule or a global install**, and what that costs:
 [CLAUDE.md → Decisions already taken](CLAUDE.md#decisions-already-taken).
+
+## Adopting the prototype flow
+
+`prototype-flow` is opt-in: a project that states nothing keeps working as it does today.
+To adopt it:
+
+1. Run `update` (above) to receive the skill.
+2. Add a *Prototype conventions* section to the agent file: the mode (`hosted` or `local`),
+   where prototypes live, the commands to create, run, look and remove one, the addresses,
+   who accepts a prototype, and what needs no prototype here.
+3. Add a trigger line for `prototype-flow` beside `issue-flow`'s.
+4. Create the four step labels; their names are the project's own.
+5. For `hosted`, create the environment from the skill's `references/hosted.md`.
+6. Write the lifecycle into the project's own README **after** one change has gone through
+   all four steps, from what that run showed — not from the skill.
+
+`none` with a reason, in the same section, is the explicit way out — the skill then stays
+quiet. Tooling that hands the links over by itself is planned; until it lands, the
+conventions section is all the skill reads.
 
 ## Updating a consumer
 

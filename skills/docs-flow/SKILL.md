@@ -96,6 +96,9 @@ What seems not to fit almost always belongs in the system explanation, the produ
 explanation, or a skill. A new top-level document needs the user's explicit agreement, and
 the map in the agent file changes in the same change.
 
+A prototype is not a document and creates none. What it taught lands in the item's plan, or
+in the normative spec or product explanation where it changes what is true.
+
 An artifact is not a document: a release note, a generated report or a review trail is read
 once, by one audience. Keep artifacts visibly apart in the map, and never let one carry a
 fact a role owns.

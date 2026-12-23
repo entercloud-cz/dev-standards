@@ -1,0 +1,12 @@
+{
+  "slug": "top-customers",
+  "item": 14,
+  "files": [
+    "prototype/top-customers.mjs",
+    "prototype/top-customers.look.txt",
+    "prototype/fixtures/orders.csv",
+    "prototype/fixtures/few.csv",
+    "prototype/fixtures/empty.csv"
+  ],
+  "shadows": {}
+}
