@@ -17,10 +17,10 @@ Where it and this skill disagree, the project wins. Its mode decides what this s
 - **`hosted` or `local`** — the project has adopted the flow, and the rest applies.
 - **`none`, with its reason** — the project decided against prototypes. Stay quiet: no
   offer, no mention of steps.
-- **Nothing stated** — not adopted. At the first visible change, once in a session, say in
-  one line what is missing and how to settle it ("no *Prototype conventions* in the agent
-  file — add one, or state `none` with a reason"), then work the request the way the
-  project works today. Never block on it, never wait for it, never say it twice.
+- **Nothing stated** — not adopted. Work the request the way the project works today. At
+  most once in a session, one line may say what is missing and how to settle it ("no
+  *Prototype conventions* in the agent file — add one, or state `none` with a reason").
+  Never block on it, never wait for it, never say it twice.
 
 Where the flow is not adopted, an explicit request for a prototype still wins: build it
 the plain way, without the flow's ceremony. Adopting is `references/adopting.md`.

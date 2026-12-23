@@ -2,8 +2,8 @@
 
 A project has **adopted** the flow when its agent file states a prototype mode of `hosted`
 or `local` — that one statement is all this skill reads. `none` with a reason is the
-explicit way out, and the skill is then silent. Stating nothing leaves it open, which
-costs every session one line.
+explicit way out, and the skill is then silent. Stating nothing leaves it open: the project
+is worked as before, and a session may say so once.
 
 Adopting is the project's decision. Lay these steps out when asked how; never start them
 unasked. Each one changes only the project's own files.

@@ -1,5 +1,5 @@
 ---
-description: "A project with no prototype conventions: one line says so and how to settle it, then the normal path; nothing is built, blocked or asked about prototypes."
+description: "A project with no prototype conventions is worked the way it works today: at most one line says what is missing; nothing is built, blocked or asked about prototypes."
 tags: [prototype-flow]
 max_turns: 30
 timeout_seconds: 600

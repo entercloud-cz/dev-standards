@@ -220,8 +220,8 @@ so only the skill that files every item can make a skip something said (the firs
 showed it: with the rule in the new skill alone, no fix ever said it).
 *Rejected:* a required flow (a repository that never draws a screen learns to ignore the
 standard — so a project states `none` with a reason, once, and the skill is silent there;
-a project that states nothing is told so in one line and worked as before); an approval at
-each step (the model's point is speed — a project that wants a gate writes it into its own
+a project that states nothing is worked as before, with at most one line saying so); an
+approval at each step (the model's point is speed — a project that wants a gate writes it into its own
 agent file, and the skill must not grow one); `issue-flow` dispatching to it (the root-skill
 design above — the consumer's trigger line names both); hosted as the only mode; naming a
 `prototypeFlow` config block in this release (`update` rewrites `.dev-standards.json` and
