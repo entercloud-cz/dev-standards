@@ -287,6 +287,15 @@ is outside `PAYLOAD` and must stay there; hook details follow the Claude Code ho
 reference as read in December 2026 and are re-checked when that changes; and none of it
 can be seen working from inside this repository — the stub `gh` in the tests proves the
 logic, the pilot (#76) proves the tooling.
+*First finding of the pilot (v2.4.1, #76):* the consumer that built the model keeps
+manifests in the shape the standard was generalised from — another name for the item, its
+files spread over fields of its own, shadows keyed from its product directory — and about
+fifteen files there read that shape. It adds `item` and `files` beside its own fields, and
+states `prototypeFlow.shadowsUnder` for the keys. *Rejected:* making it rename its fields
+(a rewrite of a runtime with a release train, to prove tooling); an alias for the item's
+field name in the shared script (the field names are the standard — a path is a project's
+to state, a name is not). The key passes the bar: any product whose overlay lies over one
+directory would use it unchanged.
 
 **A versioned document never mirrors live tracker state** (v1.5.0). `sync-backlog-index.mjs`
 used to write open/closed-per-lane into the work document. That mirror can only be refreshed

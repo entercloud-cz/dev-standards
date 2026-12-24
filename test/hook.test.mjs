@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { git, hook, HOSTED, LOCAL, makeRepo, manifest, put, stubGh, tmp } from './helpers.mjs';
+import { git, hook, HOSTED, LOCAL, makeRepo, manifest, put, script, stubGh, tmp } from './helpers.mjs';
 
 const proto = (flow = HOSTED, branch = 'proto/bulk-export', files = {}) =>
   makeRepo({ prototypeFlow: flow, branch, files: { 'prototype/bulk-export.json': manifest(), ...files } });
@@ -58,6 +58,33 @@ test('SessionStart on a prototype branch: which, item, addresses, stale shadows,
   for (const want of ['"bulk-export"', 'Bulk export', '#123', 'https://p.example.test/bulk-export/', 'http://localhost:4321/bulk-export/', 'src/a.mjs', 'ends with these links']) {
     assert.ok(r.context.includes(want), `missing ${want}:\n${r.context}`);
   }
+});
+
+test('a manifest that is there but cannot be read is named with its reason — never called "no manifest yet"', () => {
+  // The shape a project had before it adopted the standard's field names: `issue`, no `files`.
+  const old = { slug: 'bulk-export', title: 'Bulk export', issue: 123, owner: 'someone', created: '2026-01-15', pages: ['x.html'], shadows: {} };
+  const root = makeRepo({ prototypeFlow: HOSTED, branch: 'proto/bulk-export', files: { 'prototype/bulk-export.json': old } });
+  const r = hook(root, 'SessionStart', { source: 'startup' });
+  assertContext(r, 'SessionStart');
+  assert.ok(r.context.includes('prototype/bulk-export.json cannot be read'), r.context);
+  assert.ok(r.context.includes('missing or invalid field: item'), r.context);
+  assert.ok(!r.context.includes('no manifest yet'), r.context);
+  const l = script(root, ['links']);
+  assert.equal(l.status, 0);
+  assert.match(l.stdout, /its manifest prototype\/bulk-export\.json cannot be read — missing or invalid field: item/);
+  // and a branch with no manifest at all still says so
+  const bare = makeRepo({ prototypeFlow: HOSTED, branch: 'proto/new-thing' });
+  assert.ok(hook(bare, 'SessionStart', { source: 'startup' }).context.includes('no manifest yet'));
+});
+
+test('shadowsUnder: session start names the stale product file from the root and finds its overlay copy', () => {
+  const root = makeRepo({ prototypeFlow: { ...HOSTED, shadowsUnder: 'web' }, branch: '123-add-export',
+    files: { 'web/list.html': 'x\n', 'prototype/web/list.html': 'copy\n', 'prototype/commands/export.mjs': 'e' } });
+  put(root, 'prototype/bulk-export.json', manifest({ shadows: { 'list.html': 'abc' } }));
+  const r = hook(root, 'SessionStart', { source: 'startup' });
+  assertContext(r, 'SessionStart');
+  assert.ok(r.context.includes('Stale shadows (the product file changed since the copy): web/list.html.'), r.context);
+  assert.ok(r.context.includes('prototype/web/list.html'), r.context);
 });
 
 test('SessionStart on the implementing branch lists what the change deletes and the remove command', () => {

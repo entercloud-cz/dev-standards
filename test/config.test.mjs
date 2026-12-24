@@ -115,3 +115,11 @@ test('dir and manifests are normalised', () => {
   assert.equal(c.dir, 'demo/sub');
   assert.equal(c.manifests, 'demo');
 });
+
+test('shadowsUnder: absent means the repository root; stated, it is a relative path inside the repository, normalised', () => {
+  assert.equal(prototypeFlowConfig(makeRepo({ prototypeFlow: { mode: 'local' } })).shadowsUnder, null);
+  assert.equal(prototypeFlowConfig(makeRepo({ prototypeFlow: { mode: 'local', shadowsUnder: './web/' } })).shadowsUnder, 'web');
+  has(validatePrototypeFlow({ mode: 'local', shadowsUnder: '/srv/web' }), 'prototypeFlow.shadowsUnder');
+  has(validatePrototypeFlow({ mode: 'local', shadowsUnder: '../web' }), 'prototypeFlow.shadowsUnder');
+  has(validatePrototypeFlow({ mode: 'local', shadowsUnder: 7 }), 'prototypeFlow.shadowsUnder must be a string');
+});

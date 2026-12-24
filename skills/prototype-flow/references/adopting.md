@@ -59,6 +59,7 @@ Every value above is an example the project replaces.
 | `mode` | `hosted`, `local` or `none` — and `none` needs a `reason` beside it, which is what the command then answers with |
 | `dir` | the prototype directory, as a relative path inside the repository. **Default `prototype`.** An edit inside or outside it is what the wrong-side warning compares with the branch |
 | `manifests` | where the manifests are, when not directly in `dir` (it follows `dir` by default) — likewise relative and inside the repository |
+| `shadowsUnder` | only where the project's manifests key their shadows from a product directory instead of the repository root: that directory (`web` for a key such as `list.html`). Absent, keys are paths from the root, as `manifest.md` has them |
 | `branchPrefix` | **default `proto/`**: a branch named prefix + slug is that prototype's branch, and in hosted mode only such branches and the default branch deploy. Any other branch is matched to a prototype by the item number that leads its name or one of its path segments (`14-…`, `fix/14-…`); where two prototypes match, none is assumed |
 | `commands` | the conventions' create, run, look and remove as `new`, `serve`, `look`, `remove` — the command lines as typed. `serve` is printed with the closing links, `remove` at the start of a session on a branch named for an item that has a prototype |
 | `localUrl` | the local address; `{slug}` is replaced where it appears |
@@ -128,6 +129,18 @@ hash-checked. Each marks what the project must state with `ADAPT`.
   removes its prototype. **`hosted.master` is stated whenever the master is deployed** —
   the shared script never derives it — and no branch may take the master's slug: the
   workflow fails such a push and ignores such a delete.
+
+**A project that already has prototypes and a command of its own keeps both** — the
+starters are for a project that has neither. What it adds is the standard's fields: the
+shared script reads the fields of `manifest.md` and nothing else, so a manifest with
+another name for the item, or with its files spread over fields of its own, is listed as
+`unreadable`, with the missing field named. The project's command writes `item` and
+`files` (every file the prototype claims, from the repository root) **beside** the fields
+it already has — a project's own fields stay, and so do the things that read them. Where
+its shadows are keyed from a product directory, it states that directory once as
+`shadowsUnder` instead of rewriting the keys. Existing manifests gain the two fields in
+the same change — `status` shows when none is left unreadable. Its own listing and
+address commands then give way to `links` and `status`.
 
 ## 6. Hosted mode only: the environment first
 
