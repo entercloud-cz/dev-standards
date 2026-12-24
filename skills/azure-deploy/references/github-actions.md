@@ -5,6 +5,11 @@
 - **Manual dispatch only.** A person applies a deployment; no push or schedule trigger. The
   infrastructure workflow takes a mode: **`what-if`** (preview, writes nothing — secrets
   included) and **`deploy`**. Run what-if before the first deploy of any change.
+  *The one exception is a prototype environment's workflow* (`prototype-flow`,
+  `references/hosted.md`): it deploys on a push of the prototype's branch and takes no
+  dispatch, because that environment holds no data and no secret and a rollback there is a
+  push of the earlier commit. It is neither a deployment of the product nor a gate, so the
+  rule about gates below does not reach it either.
 - **One concurrency group per environment, shared by both workflows**, without cancellation
   — an infrastructure deploy must not race an application roll on the same stamp.
 - **A parent never waits in its own child's concurrency group.** A called workflow asking

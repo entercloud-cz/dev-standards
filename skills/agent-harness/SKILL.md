@@ -47,6 +47,25 @@ the checkout does not know the answer. Four rules, each paid for by an incident:
 
 Keep it small, read-only, and in the project's own tooling — never among vendored files.
 
+## Hooks that hand the session a fact unasked
+
+The worked example is the prototype links — one script behind five entries
+(`prototype-flow`'s `references/hooks.json`). Which event carries which fact is the design:
+
+- **Where the session is → `SessionStart`**: context before the first prompt.
+- **The result of something slow → `PostToolUse`, `async: true`**: a deploy takes minutes;
+  a background hook delivers its one line of JSON when it ends, and blocks nothing.
+- **What happens outside the session has no event.** A push from a terminal fires none, so
+  a cheap local check on `UserPromptSubmit` catches it at the next prompt — printing only
+  when something changed, because it runs before every one.
+- **Once per session is the script's own marker**, keyed by the session id: `once` is
+  honoured in a skill's frontmatter, never in a settings file.
+- **Text reaches the model only as `additionalContext` nested in `hookSpecificOutput`.**
+- **A `Stop` hook cannot add context without continuing the turn**, so that entry does
+  continue it — the one deliberate exception to "never block": only when the turn changed
+  a prototype and its last message names no address, once, guarded by `stop_hook_active`.
+  Every entry still exits 0, stops no command and is silent when it has nothing to say.
+
 ## Delegating, and which model does what
 
 A subagent starts with a fresh context and returns only its conclusion — that, more than a
@@ -70,9 +89,10 @@ of calls.
 - **A review needs a context that did not write the change** — that, not the model, is why it
   is a subagent or `/code-review`.
 
-`references/agents/` holds two starting points pinned to the small model: `scout` (read-only
-search) and `test-runner`. Copy them into the project's `.claude/agents/` **only when
-asked**; from then on they are the project's, and `test-runner` gets its test command.
+`references/agents/` holds three starting points pinned to the small model: `scout`
+(read-only search), `test-runner`, and `look` (looks at a prototype before a person does).
+Copy them into the project's `.claude/agents/` **only when asked**; from then on they are
+the project's, and `test-runner` and `look` get its commands.
 
 ## Shared versus local settings
 

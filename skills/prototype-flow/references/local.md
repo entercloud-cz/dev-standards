@@ -3,7 +3,9 @@
 One command starts the prototype on the developer's machine, and it is shown to others by
 its look-list. This is all of local mode, and it is also the loop for *building* a
 prototype in hosted mode. The directory, the commands and the port are the project's — its
-agent file's *Prototype conventions* names them.
+agent file's *Prototype conventions* names them. `cli.mjs` and `runtime.mjs` beside this
+file are starting points for the commands and for a runtime of pages; `adopting.md` says
+when each is copied.
 
 ## The runtime shape
 
@@ -34,7 +36,8 @@ agent file's *Prototype conventions* names them.
 - **It says that it is a prototype** — on every page, in a header of every API answer, as
   the first line a command prints (on the error stream where its output is piped): its
   name, the commit, "invented data". A screenshot or a transcript lifted out of its
-  context must not pass for the product.
+  context must not pass for the product. (The starter runtime marks pages and API answers;
+  a command's first line is the job of the project's own entry point.)
 - **The runtime's own files are named in the runtime**, not found by the overlay, so no
   prototype can shadow the marker or the entry point by picking the same file name.
 
@@ -152,6 +155,16 @@ database, no network" stays absolute.
 One command — the project's look command — runs every example of the plan against the
 running prototype and writes the look-list. One command, because a hand-assembled set
 shows what the author happened to look at, and cannot be produced again after a change.
+(In the starter it is `cli.mjs look <slug> --out <file>`, which writes the transcript from
+the examples the manifest lists — `manifest.md`.)
+
+**Showing a local prototype is showing its look-list.** Asked to show one, a session does
+not paste some output into the conversation and offer to save a transcript later. Where
+the look-list is missing, or older than the prototype's last change, it runs the look
+command first, saves the result where the conventions say, has the manifest claim it,
+records it on the item — and attaches it to the pull request where there is one — and
+then shows it: the screenshots, or the transcript's own lines (an excerpt where it is
+long, never a description of it), with the one command that runs the prototype.
 
 - **For pages**: a screenshot per example, in each role or state the example names, or a
   recording where the example is a sequence — taken by the project's browser check where

@@ -44,8 +44,9 @@ the way.
 - **The deploy says where it is.** The address is written where a person looks: on the
   commit, and in one comment on the branch's pull request that is edited in place on every
   push — and that says "removed" when the app is gone. A failed deploy marks the commit
-  failed and links its run. An address that lives only in a run's log is found by nobody;
-  written on the commit, it is also where a session finds it after a push it did not make.
+  failed and links its run. An address that lives only in a run's log is found by nobody.
+  A session does not wait to be told: `node scripts/prototype-links.mjs links --wait`
+  follows the run to its result, whoever pushed.
 - **Removal on branch delete.** Deleting the branch removes the app and its images. A
   merged prototype is not lost by that: its files are on the default branch, in the master
   prototype.
@@ -53,11 +54,15 @@ the way.
   run removes every app whose branch is *proven* gone — a definite "not found"; any other
   answer keeps the app — and every image with neither an app nor a branch. It removes only
   what the deploy itself created and marked: an unexpected name in the environment is a
-  question, not a deletion.
+  question, not a deletion. The master prototype is exempt — its branch is the default
+  branch — and the starter workflow passes its slug to the sweep as the one to keep.
 - **The master prototype** is the default branch, deployed at a fixed address whenever
   something it is made of moved. When the pipeline cannot tell whether anything moved, it
   deploys: an unneeded deploy costs a minute, a missed one is a stale master nobody
-  notices.
+  notices. Its address is stated wherever the master is deployed — in the conventions and
+  as `hosted.master` — because the shared script never derives it. No branch may take the
+  master's slug: the starter workflow fails such a push and ignores such a delete, rather
+  than deploy over the master or remove it.
 
 ## The door is checked from outside
 
@@ -122,6 +127,11 @@ two must not touch:
   two.
 
 ## On a particular platform
+
+`hosted-workflow.yml` beside this file is the pipeline's skeleton, cloud-neutral: deploy
+on push, the pull-request comment, removal with the branch, the sweep. The deploy script it
+calls is the project's. It removes nothing until it is on the default branch, where a
+delete event runs it; `adopting.md` says when to copy it.
 
 The pattern on Azure Container Apps — the environment, the registry, the per-branch app,
 built-in authentication, the managed identity with its federated credential, a custom

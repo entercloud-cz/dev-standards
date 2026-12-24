@@ -53,6 +53,32 @@ deliberate.** Read a skill for what has not been decided here yet, not to reopen
 - Priorities: `P0`/`P1`/`P2` (override in `issueFlow.labels.priorities` if this project
   names them differently).
 
+## Prototype conventions
+
+_Nothing is stated here yet, so this project has not adopted `prototype-flow` and is
+worked without it. Adopting it means two things: replace every TODO below (the skill's
+`references/adopting.md` gives the order), and move this line up into *Skills*, beside the
+two invoked as a matter of course: "`prototype-flow` — when a request would change what a
+user sees or does: say which step the item is at, or in one line why it needs no
+prototype." To decline, state `none` with the reason and delete the rest._
+
+- Mode: _TODO — `hosted` · `local` · `none` with a reason. No mode is chosen while this
+  TODO stands._
+- Where prototypes live: _TODO — the directory (conventionally `prototype/`) and the
+  product tree it lies over._
+- Commands: _TODO — create · run · look · remove, one line each, as typed here._
+- Addresses: _TODO — the local one; for `hosted`, the form of a prototype's address, the
+  master prototype's and the entry page; the board, if there is one._
+- Who accepts: _TODO — the item's owner, unless someone else is named here._
+- Step labels: _TODO — the four names as the tracker has them. The skill's
+  `references/adopting.md` carries four example entries to paste into
+  `docs/issues-seed.json`; the names there, here and in `prototypeFlow.steps` are the same._
+- What needs no prototype here: _TODO — beyond a fix and work that leaves what its user
+  meets unchanged._
+
+The same values go into `prototypeFlow` in `.dev-standards.json`, which is what the tooling
+reads (`scripts/prototype-links.mjs`, the hooks); where the two differ, this file wins.
+
 ## Invariants (violating any of these has caused real incidents)
 
 _Empty on purpose. A line is added only when forgetting it would cause a real incident —

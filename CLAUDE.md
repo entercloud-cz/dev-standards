@@ -51,12 +51,18 @@ the project's to state, and the wording must say which of the two it is.
    not exist. (Release steps: README → *Changing a shared skill or script*.)
 4. **Config is required, never guessed.** `scripts/lib/config.mjs` throws on a missing
    `.dev-standards.json` or a missing `issueFlow.repo`. Defaulting the tracker repo would
-   file issues into someone else's project.
+   file issues into someone else's project. The same holds for `prototypeFlow` (v2.4.0): a
+   command that needs the block throws by name when it is absent or malformed, and defaults
+   only the two conventional values (`dir`, `branchPrefix`). The one place that must not
+   throw is `prototype-links.mjs --hook`: a hook runs in every session of every consumer,
+   so there a project that has not opted in gets silence and exit 0, not an error.
 5. **Never hard-code a lane, a label or a document path.** Derive lanes from the configured
    owners; take paths from config with a conventional default. This is the invariant that
    already broke once — see below.
 6. **`check` must stay offline.** It recomputes hashes against `.dev-standards.json`. It is
-   a CI gate, so a network dependency would make an unrelated outage look like drift.
+   a CI gate, so a network dependency would make an unrelated outage look like drift. Since
+   v2.4.0 it also validates a `prototypeFlow` block **where one is present** — shape only,
+   from the file it already reads; an absent block is not a finding.
 7. **A new kind of shared service is a new top-level directory with its own `PAYLOAD`
    entry** — never a subfolder of an existing payload unit, because relative paths inside
    a unit are what land in every consumer (see invariant 1). Per-service docs wait for a
@@ -179,7 +185,8 @@ that is enforced everywhere stops being read anywhere. Now `issue-flow` and `doc
 invoked as a matter of course, everything else is reached for when its subject is at hand,
 and the only check that may fail a consumer's run is the drift check — which catches a
 locally edited vendored file, i.e. a change that would silently never reach the other
-repositories. *Rejected:* keeping the reserve gate and marking it non-required per project
+repositories. (Since v2.4.0 `check` has one more way to fail, a malformed `prototypeFlow`
+block — the tooling decision below says why that is the same kind of failure.) *Rejected:* keeping the reserve gate and marking it non-required per project
 (the same trap one setting away); dropping the reserve report altogether (it is genuinely
 useful, just not worth blocking on).
 *Cost accepted:* a stale reserve block can now merge. It is deterministic and regenerating
@@ -236,6 +243,51 @@ loads until it is invoked, and `skillOverrides` mutes even that.
 model on the vendored tooling (#76), then one repository with no page in local mode (#77).
 A standard proven only where it was invented is the habit it started as.
 
+**The prototype flow's comfort is one generic command, and everything unasked calls it**
+(v2.4.0, #75). v2.3.0 left "where is it?" to the session's discipline. Now a project's
+values are a `prototypeFlow` block in `.dev-standards.json` and `scripts/prototype-links.mjs`
+answers from it: `links` (which prototype this branch is, its addresses, item, pull
+request), `status` (every prototype, its age and stale shadows) and `--hook <Event>` (the
+same answers as the JSON a Claude Code hook prints). The script knows no step and no
+label: `steps` is the project's ordered map, read by lookup (invariant 5). Four things
+were decided with it:
+- **`install`/`update` keep every top-level key they do not manage.** They used to rebuild
+  the manifest from `issueFlow` alone, so any later block would have been dropped by the
+  next update — the reason v2.3.0 could name no config key.
+- **The hooks fragment, the hosted workflow and the two starters ship as references of the
+  skill, not as `templates/`** — `references/{hooks.json, hosted-workflow.yml, cli.mjs,
+  runtime.mjs}`, instantiated on adoption and the project's own from then on (the opt-in
+  decision above). `init` writes every template into every new project, so a deploy
+  workflow would land where the mode is `local`; and templates never reach the existing
+  consumers, which are the ones adopting. `templates/` gets only what a project that
+  adopts nothing can carry unchanged: an unfilled *Prototype conventions* section in the
+  starter agent file, which reads as "not adopted" until its TODOs are replaced. The
+  trigger line and the four step labels are **not** in the templates — the seeder never
+  deletes a label, so a project that declined would clean its tracker by hand; adopting
+  adds both (`references/adopting.md` carries the labels to paste).
+- **`check` fails on a malformed block**, against "only drift may fail a run". It is the
+  same kind of failure: offline, deterministic, and otherwise invisible — a malformed block
+  silences every hook, and nobody notices a comfort that stopped arriving. An absent block
+  is not a finding.
+- **A hook never fails and never blocks a command**; on any doubt about the project's
+  setup it prints nothing, and where only the deploy's result cannot be read (`gh` missing
+  or signed out) it hands over the addresses and says the result is not known. The
+  one deliberate exception is `Stop`, which continues a turn once when the turn touched
+  prototype files and its closing message lacks the address — a `Stop` hook cannot add
+  context any other way. A project leaves that entry out of its copy if it disagrees.
+*Rejected:* the starter `cli` inside the `scripts/` unit, so every project runs the same
+one (create and remove know the product's tree, its entry point and its fixtures — a
+shared file every consumer edits; the generic part is exactly what went into the shared
+script); a list of what "still describes the old habit" printed by `update` (no
+deterministic signal for prose about a previous way of working — not built, said here);
+a hook for a push made outside Claude (there is no such event — `UserPromptSubmit`
+compares the branch's upstream with what it last saw instead).
+*Cost accepted:* `test/` now exists and must be run (`node --test test/*.test.mjs`) — it
+is outside `PAYLOAD` and must stay there; hook details follow the Claude Code hooks
+reference as read in December 2026 and are re-checked when that changes; and none of it
+can be seen working from inside this repository — the stub `gh` in the tests proves the
+logic, the pilot (#76) proves the tooling.
+
 **A versioned document never mirrors live tracker state** (v1.5.0). `sync-backlog-index.mjs`
 used to write open/closed-per-lane into the work document. That mirror can only be refreshed
 *after* an item closes — i.e. after the change that closed it merged — so every finished
@@ -259,6 +311,7 @@ accepting staleness (a mirror exists to be trusted, or not at all).
 - **Verification before a release** — all offline:
   ```bash
   node --check bin/dev-standards.mjs scripts/*.mjs scripts/lib/*.mjs
+  node --test test/*.test.mjs                     # name the files: Node 25 rejects a directory
   node bin/dev-standards.mjs list                 # payload is what you expect
   (cd "$(mktemp -d)" && node <repo>/bin/dev-standards.mjs install)   # install into a scratch dir
   # EVERY workflow, here and in templates/ — a starter is as easy to break as a real one
@@ -271,6 +324,10 @@ accepting staleness (a mirror exists to be trusted, or not at all).
   # `list` cheerfully vendors a .pyc to every consumer (this happened while writing v1.14.0).
   node --check skills/*/references/*.mjs
   python3 -c "import ast,sys;[ast.parse(open(f).read()) for f in sys.argv[1:]]" skills/*/references/*.py
+  for f in skills/*/references/*.yml; do
+    python3 -c "import yaml,sys;yaml.safe_load(open(sys.argv[1]))" "$f"; done
+  for f in skills/*/references/*.json; do
+    python3 -c "import json,sys;json.load(open(sys.argv[1]))" "$f"; done
   # last: the payload is exactly what you intended — diff it against the previous tag
   node bin/dev-standards.mjs list
   ```

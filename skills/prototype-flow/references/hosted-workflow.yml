@@ -1,0 +1,430 @@
+# A prototype per branch — the hosted-mode workflow (GitHub Actions), cloud-neutral.
+#
+# REFERENCE SKELETON from dev-standards' prototype-flow skill (references/hosted.md is the
+# pattern and the reason for each part). Copy it to .github/workflows/prototype.yml when the
+# project adopts hosted mode, after the hosting environment exists; from then on the copy is
+# the project's own. Nothing re-syncs it.
+#
+#   push  proto/<slug>   -> build it, install it as its own app at its own address, then ask
+#                           the live address from outside whether the door holds
+#   push  <default>      -> the same for the master prototype, when something it is made of moved
+#   delete proto/<slug>  -> remove the app and its images (the delete event runs THIS FILE AS
+#                           IT IS ON THE DEFAULT BRANCH, so it must be merged there to work)
+#   schedule (weekly)    -> the sweep: remove what a missed delete left behind
+#   every run            -> the address (or the failing step) goes to the run summary and the
+#                           commit, and ONE comment on the branch's pull request is edited in
+#                           place: "deployed", "failed", "removed"
+#
+# NO workflow_dispatch, on purpose (hosted.md: "no dispatch, no slot to claim, no label"): a
+# prototype is deployed by pushing its branch. The deployment workflows of azure-deploy's
+# github-actions.md are manual because they apply infrastructure; this one is the opposite by
+# design — the environment it deploys into holds no data and no secret, and rollback is a push of
+# the earlier commit.
+#
+# WHAT IT DELIBERATELY DOES NOT DO: it is not the product's pipeline. It builds nothing the
+# product releases, mints no version, cuts no candidate, promotes nothing, and touches no path
+# the product's release reads (the prototype environment's templates live outside them). The
+# product's deploy identity has no rights in the prototype environment and the reverse. It
+# holds no cloud specifics: everything the platform needs is behind the project's own deploy
+# script, named in DEPLOY_CMD.
+#
+# ADAPT — everything the project has to state is marked "ADAPT" below:
+#   1. The branch form: the trigger glob `proto/**` (conventional default) and BRANCH_PREFIX must
+#      both equal prototypeFlow.branchPrefix in .dev-standards.json — a trigger cannot read env,
+#      so it is written twice. The default branch's name in `branches:` likewise.
+#   2. ADDRESS_TEMPLATE must equal prototypeFlow.hosted.url — the SAME string, with {slug} in it.
+#      The address is computed in exactly one step (target) from this one variable, so this file
+#      and scripts/prototype-links.mjs cannot disagree about where a prototype lives.
+#      MASTER_ADDRESS: leave empty when the master prototype's address is the template with
+#      the slug `master`; otherwise it must equal prototypeFlow.hosted.master. EITHER WAY
+#      prototypeFlow.hosted.master MUST BE STATED in .dev-standards.json whenever the master
+#      prototype is deployed: scripts/prototype-links.mjs never derives an address from a slug,
+#      so without that key the default branch has no address there. It must hold the address
+#      this file computes.
+#   3. DEPLOY_CMD: the project's own deploy script (it is the only thing that knows the
+#      platform). Subcommands this file calls, each exiting non-zero on failure:
+#        build    --slug S --branch B --commit SHA
+#        install  --slug S --branch B --commit SHA --address URL   (installs by image digest,
+#                 never a movable tag; stamps the commit into what it installs)
+#        door     --address URL --commit SHA                       (see "The door", below)
+#        remove   --slug S                                         (the app and its images)
+#        sweep    --prefix P --keep MASTER                         (see the sweep job; MASTER is exempt)
+#   4. The platform sign-in step (federated credential, no stored secret) in deploy, remove and
+#      sweep, the variables the deploy script reads (env of those jobs), and the GitHub
+#      Environment (`prototypes` below, named in deploy, remove and sweep — a job's environment
+#      name cannot come from env): it must exist, hold the deploy identity's federated credential and
+#      its variables, and admit BOTH the prototype branches and the default branch (the master
+#      prototype deploys from it, and delete events run from it).
+#   5. MASTER_PATHS: the paths the master prototype is made of. When the pipeline cannot tell
+#      whether any of them moved, it deploys — an unneeded deploy costs a minute, a missed one
+#      is a stale master nobody notices.
+#   6. SLUG_PATTERN must equal the SLUG in the project's prototype cli (and cover the platform's
+#      limits on names); a slug that does not fit is refused, never truncated.
+#
+# THE EXPOSURE, STATED (hosted.md "The honest costs"): a push to a prototype branch runs THIS
+# FILE AS IT IS ON THAT BRANCH, so anyone who can push a branch can hold the deploy identity's
+# token. What that token buys must be worth nothing: an environment with no data and no secret.
+# Nothing that holds either may ever be put there.
+#
+# Required variables / secrets of this file itself: none. The deploy script's own are the
+# project's to list here, with where each is set (Settings -> Environments -> the Environment).
+name: prototype
+
+on:
+  push:
+    branches:
+      - 'proto/**'   # ADAPT: = prototypeFlow.branchPrefix + '**'
+      - main         # ADAPT: the default branch (the master prototype)
+  delete:
+  schedule:
+    - cron: '23 5 * * 1'   # Mondays 05:23 UTC — the sweep
+
+# One install in flight per branch, and an install in flight is never cancelled: a burst of
+# pushes installs the one running, then the newest. (For a delete event, github.ref_name is the
+# default branch, so the deleted branch is named explicitly.)
+concurrency:
+  group: prototype-${{ github.event_name == 'delete' && github.event.ref || github.event_name == 'schedule' && 'sweep' || github.ref_name }}
+  cancel-in-progress: false
+
+# Least privilege: nothing at the top beyond reading; each job asks for what it uses.
+permissions:
+  contents: read
+
+env:
+  BRANCH_PREFIX: 'proto/'                                    # ADAPT: = prototypeFlow.branchPrefix
+  ADDRESS_TEMPLATE: 'https://{slug}.prototypes.example.invalid'  # ADAPT: = prototypeFlow.hosted.url
+  MASTER_ADDRESS: ''                                         # ADAPT: = prototypeFlow.hosted.master, or empty
+  MASTER_SLUG: 'master'                                      # the master prototype's slug (reserved in the cli)
+  MASTER_PATHS: '^prototype/'                                # ADAPT: ERE of the paths the master is made of, e.g. '^(prototype|src)/'
+  # ADAPT: one sentence the deploy comment adds about this platform (sign-in, idle behaviour…), or empty.
+  ANNOUNCE_NOTE: ''
+  SLUG_PATTERN: '^[a-z0-9][a-z0-9-]{0,22}[a-z0-9]$'          # ADAPT: = the cli's SLUG_RE
+  DEPLOY_CMD: 'node prototype/deploy.mjs'                    # ADAPT: the project's deploy script
+
+jobs:
+  # ─────────────────────────────────────────────────────────────────────────────────────────
+  # Name the target: which prototype is this event about, where does it live, is there anything
+  # to do. The one place the slug is derived and the address is computed.
+  target:
+    name: target
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read      # the compare API, for "did anything the master is made of move?"
+    outputs:
+      kind: ${{ steps.name.outputs.kind }}
+      slug: ${{ steps.name.outputs.slug }}
+      branch: ${{ steps.name.outputs.branch }}
+      address: ${{ steps.name.outputs.address }}
+      deploy: ${{ steps.name.outputs.deploy }}
+      remove: ${{ steps.name.outputs.remove }}
+    steps:
+      - name: Name the target
+        id: name
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          # Names that came from outside travel in env, never spliced into the script.
+          BRANCH: ${{ github.event_name == 'delete' && github.event.ref || github.ref_name }}
+          REF_TYPE: ${{ github.event_name == 'delete' && github.event.ref_type || 'branch' }}
+          DELETED: ${{ github.event.deleted }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          emit() { printf '%s=%s\n' "$1" "$2" >> "$GITHUB_OUTPUT"; }
+          none() { emit kind none; emit slug ''; emit branch "$BRANCH"; emit address ''; emit deploy false; emit remove false; echo "$1"; exit 0; }
+
+          [ "$REF_TYPE" = branch ] || none "a $REF_TYPE was deleted, not a branch — nothing to do"
+          [ "$DELETED" != true ]   || none "a push that deleted $BRANCH — the delete event handles it"
+
+          if [ "$BRANCH" = "$DEFAULT_BRANCH" ]; then
+            KIND=master; SLUG="$MASTER_SLUG"
+          elif [ "${BRANCH#"$BRANCH_PREFIX"}" != "$BRANCH" ]; then
+            KIND=prototype; SLUG="${BRANCH#"$BRANCH_PREFIX"}"
+            # The master prototype's slug is its alone: a branch taking it would deploy over the master
+            # and its deletion would remove it.
+            if [ "$SLUG" = "$MASTER_SLUG" ]; then
+              if [ "$EVENT" = delete ]; then none "$BRANCH was never deployed (its slug is the master prototype's) — nothing to remove"; fi
+              echo "::error::The branch $BRANCH cannot become a prototype: \"$MASTER_SLUG\" is the master prototype's slug, and a branch that took it would deploy over the master. Rename the branch to ${BRANCH_PREFIX}<another-slug>."
+              exit 1
+            fi
+          else
+            none "$BRANCH is neither a prototype branch (${BRANCH_PREFIX}…) nor the default branch — nothing to do"
+          fi
+
+          if ! grep -Eq "$SLUG_PATTERN" <<<"$SLUG"; then
+            # A slug that does not fit is refused with the reason — never truncated: two branches
+            # would collide on one address, or the address would say something the branch does not.
+            if [ "$EVENT" = delete ]; then none "$BRANCH has no valid slug, so it was never deployed — nothing to remove"; fi
+            echo "::error::The branch $BRANCH cannot become a prototype: its slug \"$SLUG\" is not 2-24 lower-case letters, digits and dashes (not starting or ending with a dash). Rename the branch to ${BRANCH_PREFIX}<short-slug>; the slug is never shortened for you."
+            exit 1
+          fi
+
+          # THE ADDRESS, in one place, from one template.
+          if [ "$KIND" = master ] && [ -n "$MASTER_ADDRESS" ]; then ADDRESS="$MASTER_ADDRESS"
+          else ADDRESS="${ADDRESS_TEMPLATE//\{slug\}/$SLUG}"; fi
+
+          DEPLOY=false; REMOVE=false
+          if [ "$EVENT" = delete ]; then
+            [ "$KIND" = prototype ] && REMOVE=true
+          elif [ "$KIND" = prototype ]; then
+            DEPLOY=true
+          else
+            # The master prototype: deploy when anything it is made of moved — and when we cannot tell.
+            deploy() { DEPLOY=true; echo "$1 — deploying"; }
+            case "$BEFORE" in ''|0000000000000000000000000000000000000000) deploy "no previous commit to compare with" ;; esac
+            if [ "$DEPLOY" = false ]; then
+              if FILES=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${BEFORE}...${AFTER}" --jq '.files[].filename' 2>/dev/null); then
+                N=$(printf '%s\n' "$FILES" | grep -c . || true)
+                if [ "$N" -eq 0 ]; then deploy "the comparison listed no file"
+                elif [ "$N" -ge 300 ]; then deploy "the comparison may be truncated (${N} files)"
+                elif grep -Eq "$MASTER_PATHS|^\.github/workflows/prototype\.yml$" <<<"$FILES"; then deploy "the master prototype moved"
+                else echo "nothing the master prototype is made of moved (${N} files read) — no deploy"; fi
+              else deploy "the comparison could not be read"; fi
+            fi
+          fi
+          emit kind "$KIND"; emit slug "$SLUG"; emit branch "$BRANCH"; emit address "$ADDRESS"
+          emit deploy "$DEPLOY"; emit remove "$REMOVE"
+          echo "$KIND $SLUG ($BRANCH) -> $ADDRESS  deploy=$DEPLOY remove=$REMOVE"
+
+  # ─────────────────────────────────────────────────────────────────────────────────────────
+  deploy:
+    name: deploy   # announce finds the failing step through this job's name
+    needs: target
+    if: needs.target.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The Environment is where the deploy identity's federated credential and the
+    # deployment-branch policy apply (azure-deploy's prototype-environment.md is one platform's
+    # version). The page it links to is the address.
+    environment:
+      name: prototypes   # ADAPT: the GitHub Environment (same name in remove and sweep)
+      url: ${{ needs.target.outputs.address }}
+    permissions:
+      contents: read
+      id-token: write    # federated sign-in to the platform: no secret is stored
+    env:
+      SLUG: ${{ needs.target.outputs.slug }}
+      BRANCH: ${{ needs.target.outputs.branch }}
+      ADDRESS: ${{ needs.target.outputs.address }}
+      COMMIT: ${{ github.sha }}
+      # ADAPT: the variables the deploy script reads (vars.* of the Environment) go here.
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      # ADAPT: set up whatever the project's build needs (a runtime, a toolchain). Nothing here
+      # installs dependencies by itself.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      # ADAPT: build. The project's script builds the prototype's image / bundle from THIS commit
+      # and stamps the commit into it, so the live address can report it back.
+      - name: Build
+        run: |
+          set -euo pipefail
+          $DEPLOY_CMD build --slug "$SLUG" --branch "$BRANCH" --commit "$COMMIT"
+
+      # ADAPT: the platform sign-in goes here, before install (the platform's login action, by OIDC —
+      # `id-token: write` above is for it). No client secret, ever.
+
+      # ADAPT: install. Installs the app AND its sign-in together, by one template, and never one
+      # without the other; by the image's digest, never by a movable tag.
+      - name: Install
+        run: |
+          set -euo pipefail
+          $DEPLOY_CMD install --slug "$SLUG" --branch "$BRANCH" --commit "$COMMIT" --address "$ADDRESS"
+
+      # The door is asked from OUTSIDE, after every install, as its own step so that its failure is
+      # the run's failure. The prototype believes what the platform says about who signed in, which is
+      # safe only while the platform stands in front and strips a forged statement — and nothing
+      # inside the process can see whether it does. The script asks the live address what a
+      # stranger would ask (hosted.md "The door is checked from outside"), each a SPECIFIC
+      # expectation, never "it did not return success":
+      #   1. an anonymous request for a page is sent to the company's sign-in — that directory, that
+      #      registration, returning to this app — and not answered;
+      #   2. an anonymous call to an identified endpoint is refused;
+      #   3. a request that forges the platform's statement of identity gets the same two answers —
+      #      a DIFFERENT refusal also fails, because the forgery then reached the prototype and only
+      #      its own checks stood in the way;
+      #   4. the paths left open for health probes are not a way around: a path that climbs out of
+      #      one, with the forgery attached, does not reach an identified endpoint;
+      #   5. the address reports the commit just pushed — otherwise 1-4 were asked of the previous
+      #      revision.
+      # A failure here is an open app: fix the app or its sign-in, never this check.
+      - name: Check the door from outside
+        run: |
+          set -euo pipefail
+          $DEPLOY_CMD door --address "$ADDRESS" --commit "$COMMIT"
+
+  # ─────────────────────────────────────────────────────────────────────────────────────────
+  remove:
+    name: remove
+    needs: target
+    if: needs.target.outputs.remove == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: prototypes   # ADAPT: the same Environment. It must admit the default branch: a delete event runs there.
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SLUG: ${{ needs.target.outputs.slug }}
+    steps:
+      # The delete event runs from the default branch, so this checks out the project's script as it
+      # is there. The deleted branch itself is gone; a merged prototype is not lost — its files are
+      # on the default branch, in the master prototype.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      # ADAPT: the platform sign-in (OIDC), as in deploy.
+      - name: Remove the app and its images
+        run: |
+          set -euo pipefail
+          $DEPLOY_CMD remove --slug "$SLUG"
+
+  # ─────────────────────────────────────────────────────────────────────────────────────────
+  # Delete events are missed and removals stop half-way, so once a week every app whose branch is
+  # PROVEN gone is removed, and every image with neither an app nor a branch.
+  sweep:
+    name: sweep
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: prototypes   # ADAPT: the same Environment
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      # The rule that matters, kept here where it cannot be loosened by accident: ONLY a definite
+      # "not found" proves a branch gone. Any other answer — a network error, a rate limit, a 5xx, an
+      # expired token — keeps the app. The probe prints exists | gone | unknown for a branch name.
+      - name: Write the branch probe
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/branch-state" <<'PROBE'
+          #!/usr/bin/env bash
+          # usage: branch-state <branch>  ->  exists | gone | unknown
+          if out=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/$1" 2>&1); then echo exists
+          elif grep -q 'HTTP 404' <<<"$out"; then echo gone
+          else echo unknown; fi
+          PROBE
+          chmod +x "$RUNNER_TEMP/branch-state"
+      # ADAPT: the platform sign-in (OIDC), as in deploy.
+      # ADAPT: the project's sweep script. Its contract: THE MASTER PROTOTYPE (--keep) IS EXEMPT — its branch is the
+      # default branch, not <prefix>master, so a probe of that name would always say `gone`; and it removes only what the deploy ITSELF
+      # created and marked — an unexpected name in the environment is a question to print, not a
+      # deletion — and for each prototype app it asks "$BRANCH_STATE <branch>" and removes the app
+      # (and then images with neither an app nor a branch) ONLY on `gone`. It prints one line per
+      # removal and per thing it kept and why.
+      - name: Sweep
+        env:
+          BRANCH_STATE: ${{ runner.temp }}/branch-state
+        run: |
+          set -uo pipefail
+          OUT=$($DEPLOY_CMD sweep --prefix "$BRANCH_PREFIX" --keep "$MASTER_SLUG" 2>&1); RC=$?
+          printf '%s\n' "$OUT"
+          { echo "### prototype sweep"; echo '```'; printf '%s\n' "$OUT"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$RC"
+
+  # ─────────────────────────────────────────────────────────────────────────────────────────
+  # Say where it is, where a person looks: the run summary, the commit, and ONE comment on the
+  # branch's pull request, found by a hidden marker and edited in place on every run — "deployed",
+  # "failed", then "removed". An address that lives only in a run's log is found by nobody.
+  announce:
+    name: announce
+    needs: [target, deploy, remove]
+    if: >-
+      always() && (
+        needs.deploy.result == 'success' || needs.deploy.result == 'failure' ||
+        needs.remove.result == 'success' || needs.remove.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read          # to name the step that failed
+      statuses: write        # the commit status
+      pull-requests: write   # the comment on the pull request
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SLUG: ${{ needs.target.outputs.slug }}
+      BRANCH: ${{ needs.target.outputs.branch }}
+      KIND: ${{ needs.target.outputs.kind }}
+      ADDRESS: ${{ needs.target.outputs.address }}
+      DEPLOY_RESULT: ${{ needs.deploy.result }}
+      REMOVE_RESULT: ${{ needs.remove.result }}
+      COMMIT: ${{ github.sha }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      RUN_ID: ${{ github.run_id }}
+      ATTEMPT: ${{ github.run_attempt }}
+    steps:
+      - name: Say where it is
+        run: |
+          set -euo pipefail
+          MARKER="<!-- prototype-flow:${SLUG} -->"
+          SHORT="${COMMIT:0:8}"
+
+          # What happened, in one sentence.
+          if [ "$REMOVE_RESULT" = success ]; then
+            STATE=removed;  LINE="Prototype \`${SLUG}\` is **removed** (the branch was deleted). Its files, if it was merged, are in the master prototype."
+          elif [ "$REMOVE_RESULT" = failure ]; then
+            STATE=failed;   LINE="Removing prototype \`${SLUG}\` **failed** — [the run](${RUN_URL}). The weekly sweep will try again once the branch is proven gone."
+          elif [ "$DEPLOY_RESULT" = success ]; then
+            STATE=success;  LINE="Prototype \`${SLUG}\` is at ${ADDRESS} — commit \`${SHORT}\`. ${ANNOUNCE_NOTE}"
+          else
+            # Which step failed: read it from the run's own job list, not guessed.
+            STEP=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/attempts/${ATTEMPT}/jobs" \
+                     --jq '[.jobs[] | select(.name == "deploy") | .steps[] | select(.conclusion == "failure") | .name][0] // "an unknown step"' 2>/dev/null || echo "an unknown step")
+            STATE=failure;  LINE="Deploying prototype \`${SLUG}\` at commit \`${SHORT}\` **failed** at the step \"${STEP}\" — [the run](${RUN_URL}). What is at ${ADDRESS}, if anything, is the previous revision."
+          fi
+
+          # 1. The run summary.
+          printf '%s\n' "$LINE" >> "$GITHUB_STEP_SUMMARY"
+
+          # 2. The commit (a deploy only: a delete event has no commit of its own to mark).
+          if [ "$STATE" = success ] || [ "$STATE" = failure ]; then
+            TARGET="$ADDRESS"; [ "$STATE" = failure ] && TARGET="$RUN_URL"
+            gh api "repos/${GITHUB_REPOSITORY}/statuses/${COMMIT}" -X POST -f state="$STATE" -f context=prototype \
+              -f target_url="$TARGET" -f description="${SLUG} @ ${SHORT}" --silent \
+              || echo "::warning::could not set the commit status — the comment and the summary still carry the result"
+          fi
+
+          # 3. The one pull-request comment. The master prototype has none; a branch with no pull
+          # request gets nothing (the status and the summary carry it).
+          [ "$KIND" = prototype ] || { echo "the master prototype has no pull request — summary and status only"; exit 0; }
+          PR=$(gh api -X GET "repos/${GITHUB_REPOSITORY}/pulls" -f head="${GITHUB_REPOSITORY_OWNER}:${BRANCH}" -f state=all -f per_page=1 --jq '.[0].number // empty')
+          [ -n "$PR" ] || { echo "no pull request for ${BRANCH} — nothing to comment on"; exit 0; }
+
+          BODY="$RUNNER_TEMP/comment.md"
+          printf '%s\n%s\n\n_Updated %s._\n' "$MARKER" "$LINE" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$BODY"
+          # Found by the hidden marker AND by the author: only this workflow's own comment is ever edited.
+          ID=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" \
+                 | jq -r --arg m "$MARKER" '.[] | select(.user.login == "github-actions[bot]" and (.body | contains($m))) | .id' | head -n1)
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${ID}" -F body=@"$BODY" --silent
+            echo "edited comment ${ID} on #${PR}"
+          else
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" -F body=@"$BODY" --silent
+            echo "commented on #${PR}"
+          fi

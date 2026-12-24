@@ -13,10 +13,10 @@ for the parts of our working agreement that are not specific to any one product:
 | `azure-deploy` skill — Azure architecture and deployment discipline: Bicep layering, the two-pipeline ownership split, secret flows, GitHub Actions shape | `skills/azure-deploy/` | `.claude/skills/azure-deploy/` |
 | `db-migration` skill — schema-change discipline: guarded idempotent migrations, expand/contract, isolation seams | `skills/db-migration/` | `.claude/skills/db-migration/` |
 | `browser-check` skill — **opt-in** browser verification: fixture server + Playwright page checker, instantiated into a project only on invitation; stands alone since v2.0.0, when the vendored `webapp-testing` left (CLAUDE.md → decisions) | `skills/browser-check/` | `.claude/skills/browser-check/` |
-| `prototype-flow` skill — **opt-in per project**: a visible change goes plan → prototype → implementation plan → implementation, with a hosted or a local prototype | `skills/prototype-flow/` | `.claude/skills/prototype-flow/` |
+| `prototype-flow` skill — **opt-in per project**: a visible change goes plan → prototype → implementation plan → implementation, with a hosted or a local prototype; carries a hooks fragment and starters (prototype command, local runtime, deploy workflow) a project copies on invitation | `skills/prototype-flow/` | `.claude/skills/prototype-flow/` |
 | `native-first` skill — build with what a template or framework already ships, and adapt it through its own extension points | `skills/native-first/` | `.claude/skills/native-first/` |
 | `agent-harness` skill — configuring Claude Code itself: quieting a skill, scoping one to files, pre-flight hooks, what to delegate and on which model (with starting-point subagents), shared vs local settings | `skills/agent-harness/` | `.claude/skills/agent-harness/` |
-| Issue-flow tooling — manifest-driven issue seeding + the deterministic reserve block, and `--emit` for the live tracker view | `scripts/` | `scripts/` |
+| Tooling — `seed-issues.mjs` (manifest-driven issue seeding), `sync-backlog-index.mjs` (the deterministic reserve block, and `--emit` for the live tracker view) and `prototype-links.mjs` (where a prototype is: its addresses, item, pull request and step — as a command and as the hooks that hand them to a session) | `scripts/` | `scripts/` |
 | Reusable drift-check workflow | `.github/workflows/dev-standards-check.yml` | `uses:` from a consumer workflow |
 | Reusable backlog workflow — reserve-block report + live lane view, both into the run summary; it never fails a run | `.github/workflows/dev-standards-backlog.yml` | `uses:` from a consumer workflow (starter caller written by `init`) |
 
@@ -93,23 +93,44 @@ recording the source, the version and a hash per file. Then:
 
 ## Adopting the prototype flow
 
-`prototype-flow` is opt-in: a project that states nothing keeps working as it does today.
-To adopt it:
+`prototype-flow` is opt-in: a project that states nothing keeps working as it does today,
+and `check` says nothing about a block that is not there. To adopt it:
 
-1. Run `update` (above) to receive the skill.
-2. Add a *Prototype conventions* section to the agent file: the mode (`hosted` or `local`),
-   where prototypes live, the commands to create, run, look and remove one, the addresses,
-   who accepts a prototype, the step labels, and what needs no prototype here.
-3. Add a trigger line for `prototype-flow` beside `issue-flow`'s.
-4. Create the four step labels; their names are the project's own.
-5. For `hosted`, create the environment from the skill's `references/hosted.md`.
-6. Write the lifecycle into the project's own README **after** one change has gone through
+1. Run `update` (below) to receive the skill and `scripts/prototype-links.mjs`.
+2. Fill in the *Prototype conventions* section of the agent file (`init` writes it as TODO
+   rows; an older agent file gains it by hand): the mode (`hosted` or `local`), where
+   prototypes live, the commands to create, run, look and remove one, the addresses, who
+   accepts a prototype, the step labels, and what needs no prototype here.
+3. Put the same values into a `prototypeFlow` block of `.dev-standards.json` — that is what
+   the tooling reads. The two change together; where they differ the agent file wins.
+   `check` fails on a malformed block, because a malformed block silently disables every
+   hook that reads it.
+4. Add the trigger line for `prototype-flow` beside `issue-flow`'s — the starter agent
+   file carries it in that section's note, as text to move up.
+5. Create the four step labels: the skill's `references/adopting.md` has four example
+   entries to paste into `docs/issues-seed.json` where the project seeds its tracker from
+   it. No starter carries them, so a project that declines has nothing to clean up. Their
+   names are the project's own, and are the same in the tracker, in `prototypeFlow.steps`
+   and in the conventions.
+6. For `hosted`, create the environment from the skill's `references/hosted.md` — before
+   the agent file says `hosted`.
+7. Copy the starters the project needs from the skill's `references/`: `cli.mjs` (the one
+   command) and, for pages, `runtime.mjs` (the local runtime) into the prototype directory;
+   `hosted-workflow.yml` (deploy and removal) into the workflows directory, merged to the
+   default branch. Each is adapted where it says `ADAPT`, and is the project's own from
+   then on.
+8. Optionally merge the skill's `references/hooks.json` into the shared
+   `.claude/settings.json`: the links then reach a session by themselves — at its start on a
+   prototype's branch, after a push, at the end of a turn that changed a prototype.
+9. Write the lifecycle into the project's own README **after** one change has gone through
    all four steps, from what that run showed — not from the skill.
 
-`none` with a reason, in the same section, is the explicit way out — the skill then stays
-quiet. The skill's `references/adopting.md` carries the same steps for a session, since
-consumers do not vendor this README. Tooling that hands the links over by itself is planned; until it lands, the
-conventions section is all the skill reads.
+From then on `node scripts/prototype-links.mjs links` answers "where is it?" for the
+current branch and `status` lists every prototype with its owner, item and age.
+
+`none` with a reason, in the section and in the block, is the explicit way out — the skill
+and the tooling then stay quiet. The skill's `references/adopting.md` carries the same
+steps, with the block's keys, for a session, since consumers do not vendor this README.
 
 ## Updating a consumer
 
@@ -119,7 +140,9 @@ npx github:entercloud-cz/dev-standards#v1.2.0 update   # to a specific version
 npx github:entercloud-cz/dev-standards check           # verify, no network
 ```
 
-`update` preserves the `issueFlow` block — that part is the project's own. A file that
+`update` rewrites only what the CLI owns in `.dev-standards.json` (source, version, date,
+file hashes); every other top-level block — `issueFlow`, `prototypeFlow`, anything the
+project adds — is the project's own and is kept as it stands. A file that
 disappeared upstream is deleted if it is still unedited (an edited one is kept and
 reported), and the lines in the project that still name it — a trigger line, a
 `skillOverrides` entry, a script call — are listed as `file:line`. Run it in a Claude Code
@@ -160,7 +183,9 @@ taken*) — the note only removes the excuse of not knowing.
 
 ## Changing a shared skill or script
 
-1. Change it **here**, on a branch, with the reasoning in the commit.
+1. Change it **here**, on a branch, with the reasoning in the commit. `npm test` runs the
+   unit tests of the tooling (`node --test`, offline, no dependencies); the rest of the
+   verification before a release is in [CLAUDE.md](CLAUDE.md).
 2. Bump `version` in `package.json` and tag: `git tag v1.2.0 && git push --tags`.
    The tag is what a consumer pins, so a release without a tag is not consumable.
 3. In each consumer, in a Claude Code session: `npx github:entercloud-cz/dev-standards update`,
