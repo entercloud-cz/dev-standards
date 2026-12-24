@@ -7,7 +7,7 @@
  * issues somewhere unexpected.
  */
 import { readFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 
 export const CONFIG_FILE = '.dev-standards.json';
 
@@ -16,7 +16,11 @@ export function loadConfig(root = process.cwd()) {
   if (!existsSync(path)) {
     throw new Error(`${CONFIG_FILE} not found in ${root}. Run: npx github:entercloud-cz/dev-standards install`);
   }
-  return JSON.parse(readFileSync(path, 'utf8'));
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch (e) {
+    throw new Error(`${CONFIG_FILE} does not parse as JSON: ${e.message}`);
+  }
 }
 
 /**
@@ -74,4 +78,97 @@ export function issueFlowConfig(root = process.cwd()) {
     throw new Error(`issueFlow.repo is required in ${CONFIG_FILE} (e.g. "org/repo")`);
   }
   return out;
+}
+
+// ── prototypeFlow ────────────────────────────────────────────────────────────
+// The optional `prototypeFlow` block: where a project's prototypes live, how they are
+// reached, and which mode it has chosen. It is opt-in and the project's own — but when a
+// script or `check` reads it, it is validated here and NOWHERE else, so the CLI and the
+// script can never disagree about what well-formed means.
+
+const MODES = ['hosted', 'local', 'none'];
+const STRING_KEYS = ['dir', 'manifests', 'branchPrefix', 'localUrl', 'board', 'reason'];
+const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isText = (v) => typeof v === 'string' && v.trim() !== '';
+
+/** Problems with a `prototypeFlow` block, one sentence each; empty means well-formed. Pure. */
+export function validatePrototypeFlow(block) {
+  if (!isObject(block)) return ['prototypeFlow must be an object'];
+  const problems = [];
+  if (!MODES.includes(block.mode)) {
+    problems.push(`prototypeFlow.mode must be one of ${MODES.join(', ')} (got ${JSON.stringify(block.mode)})`);
+  }
+  for (const key of STRING_KEYS) {
+    if (block[key] !== undefined && typeof block[key] !== 'string') problems.push(`prototypeFlow.${key} must be a string`);
+  }
+  for (const key of ['dir', 'manifests']) {
+    const v = block[key];
+    if (typeof v !== 'string' || v === '') continue;
+    if (v.startsWith('/') || v.startsWith('\\') || /^[A-Za-z]:/.test(v)) problems.push(`prototypeFlow.${key} must be a path inside the repository, relative to its root (not absolute)`);
+    else if (v.split(/[\\/]/).includes('..')) problems.push(`prototypeFlow.${key} must not contain ".." — it is a path inside the repository`);
+  }
+  if (block.mode === 'none' && !isText(block.reason)) {
+    problems.push('prototypeFlow.reason is required (a non-empty string) when mode is "none" — say why this project has no prototypes');
+  }
+  for (const key of ['commands', 'steps']) {
+    if (block[key] === undefined) continue;
+    if (!isObject(block[key])) { problems.push(`prototypeFlow.${key} must be an object`); continue; }
+    for (const [k, v] of Object.entries(block[key])) {
+      if (!isText(v)) problems.push(`prototypeFlow.${key}.${k} must be a non-empty string`);
+    }
+  }
+  if (block.hosted !== undefined) {
+    if (!isObject(block.hosted)) problems.push('prototypeFlow.hosted must be an object');
+    else for (const [k, v] of Object.entries(block.hosted)) {
+      if (typeof v !== 'string') problems.push(`prototypeFlow.hosted.${k} must be a string`);
+    }
+  }
+  if (block.mode === 'hosted') {
+    const url = isObject(block.hosted) ? block.hosted.url : undefined;
+    if (typeof url !== 'string' || !url.includes('{slug}')) {
+      problems.push('prototypeFlow.hosted.url is required when mode is "hosted" and must contain {slug}');
+    }
+  }
+  return problems;
+}
+
+/**
+ * The `prototypeFlow` section, validated and normalised. Required, never guessed (a project
+ * that has not opted in gets an error that says how, not a default). The only defaults are
+ * the two conventional ones — `dir` and `branchPrefix` — and `manifests` follows `dir`.
+ *
+ * `repo` is the tracker repository from issueFlow, or null when that is not set: links to the
+ * item and the pull request need it, a local listing does not, so a missing repo must not
+ * stop an offline `status` — those links are simply left out.
+ */
+export function prototypeFlowConfig(root = process.cwd()) {
+  const block = loadConfig(root).prototypeFlow;
+  if (block === undefined) {
+    throw new Error(`prototypeFlow is missing from ${CONFIG_FILE} — this project has not opted into the prototype flow. `
+      + 'Add a "prototypeFlow" block with a mode (hosted, local or none) as described in the prototype-flow skill, '
+      + 'or leave prototype-links.mjs out of your hooks.');
+  }
+  const problems = validatePrototypeFlow(block);
+  if (problems.length) {
+    throw new Error(`prototypeFlow in ${CONFIG_FILE} is malformed:\n  - ${problems.join('\n  - ')}`);
+  }
+  let repo = null;
+  try { repo = issueFlowConfig(root).repo; } catch { /* no tracker repo: item and pull-request links are omitted */ }
+  // './prototype/' and 'prototype' are the same place; callers compare paths as strings.
+  const trim = (p) => posix.normalize(p.replace(/\\/g, '/')).replace(/\/+$/, '') || '.';
+  const dir = trim(block.dir || 'prototype');
+  return {
+    mode: block.mode,
+    reason: block.reason || null,
+    dir,
+    manifests: trim(block.manifests || dir),
+    branchPrefix: block.branchPrefix || 'proto/',
+    commands: { ...(block.commands || {}) },
+    localUrl: block.localUrl || null,
+    hosted: block.hosted ? { ...block.hosted } : null,
+    board: block.board || null,
+    // Ordered map step → label. Never enumerated for its names here: callers look labels up.
+    steps: { ...(block.steps || {}) },
+    repo,
+  };
 }

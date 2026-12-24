@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: failed-deploy-is-reported-with-its-step
+context:
+  scaffold_script: setup.sh

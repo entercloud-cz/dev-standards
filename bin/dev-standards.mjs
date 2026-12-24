@@ -14,6 +14,10 @@
  *   npx github:entercloud-cz/dev-standards check       # CI: vendored copy still pristine?
  *   npx github:entercloud-cz/dev-standards list        # what this version provides
  *
+ * `.dev-standards.json` is shared: this CLI owns `$comment`, `source`, `version`, `installedAt`
+ * and `vendored`; every other top-level key (`issueFlow`, `prototypeFlow`, anything a project
+ * adds) is the project's and survives install/update untouched.
+ *
  * Pin a version by pinning the fetch: `npx github:entercloud-cz/dev-standards#v1.2.0 update`.
  */
 
@@ -22,6 +26,8 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmdirSync, statSync, unlinkSync } from 'node:fs';
 import { basename, dirname, join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { validatePrototypeFlow } from '../scripts/lib/config.mjs';
 
 const PKG_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PROJECT = process.cwd();
@@ -124,24 +130,30 @@ function vendor(cmd) {
 
   const retired = retire(previous, vendored);
 
+  // Keys this CLI manages; everything else in the previous manifest is the project's and is
+  // carried over in its original order, so no block a project adds can be dropped by an update.
+  const MANAGED = ['$comment', 'source', 'version', 'installedAt', 'vendored'];
+  const own = Object.fromEntries(Object.entries(previous || {}).filter(([k, v]) => !MANAGED.includes(k) && !(k === 'issueFlow' && v == null)));
   writeFileSync(MANIFEST, JSON.stringify({
     $comment: 'Vendored from the org standards repo. Do NOT edit the vendored files here — '
       + 'send the change upstream and re-run update, or `check` will fail in CI. '
-      + 'The issueFlow block below IS yours to edit.',
+      + 'Every other top-level block (issueFlow, prototypeFlow, …) IS yours to edit and survives update.',
     source: SOURCE,
     version: VERSION,
     // Rewritten on every install and update — it dates THIS copy, not the first one.
     installedAt: new Date().toISOString().slice(0, 10),
     vendored,
-    // Preserved across updates — this is the project's own configuration.
-    issueFlow: previous?.issueFlow || {
+    // The project's own configuration. `issueFlow` gets a placeholder on a first install;
+    // other blocks (prototypeFlow) are opt-in and are never added here.
+    ...(own.issueFlow ? {} : { issueFlow: {
       repo: 'ORG/REPO',
       manifest: 'docs/issues-seed.json',
       workDocument: 'docs/BACKLOG.md',
       owners: {},
       defaultFirstLane: null,
       labels: {},
-    },
+    } }),
+    ...own,
   }, null, 2) + '\n');
 
   console.log(`\n${cmd === 'install' ? 'Installed' : 'Updated to'} ${SOURCE}@${VERSION}`
@@ -255,6 +267,16 @@ function check() {
   }
   console.log(`Vendored files match the manifest pinned to ${m.source}@${m.version} `
     + `(${Object.keys(m.vendored).length} files).`);
+  // The project's own prototypeFlow block, when it has one: a malformed block silently
+  // disables every hook that reads it, which nobody would otherwise see. Offline.
+  if ('prototypeFlow' in m) {
+    const bad = validatePrototypeFlow(m.prototypeFlow);
+    if (bad.length) {
+      console.error(`\nprototypeFlow in .dev-standards.json is malformed:\n`);
+      for (const b of bad) console.error(`  ${b}`);
+      process.exit(1);
+    }
+  }
   if (m.version !== VERSION) {
     console.log(`Note: this CLI is ${VERSION}; the project pins ${m.version}. `
       + `Run \`update\` to move.`);
@@ -313,7 +335,8 @@ function init() {
   console.log(`       gh repo create <org>/${project} --private --source=. --push`);
   console.log(`  3. Seed the labels: node scripts/seed-issues.mjs`);
   console.log(`  4. In a Claude Code session that was already open, run /reload-skills (restart only if a skill is still missing).`);
-  console.log(`  5. Start with the app-design skill: it creates the document set this repo does not have yet.`);
+  console.log(`  5. The prototype flow is opt-in: to adopt it, state the project's mode in the \`prototypeFlow\` block of .dev-standards.json and in the *Prototype conventions* of CLAUDE.md (the prototype-flow skill says how).`);
+  console.log(`  6. Start with the app-design skill: it creates the document set this repo does not have yet.`);
 }
 
 const cmd = process.argv[2];
