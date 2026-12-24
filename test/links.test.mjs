@@ -256,6 +256,16 @@ test('buildLinks and renderLinks are pure', () => {
   assert.match(renderLinks(l), /local\s+http:\/\/l\/x/);
 });
 
+test('links name the command that runs the prototype, where the project states one', () => {
+  const which = { kind: 'prefix', slug: 'x', manifest: null };
+  const stated = buildLinks({ cfg: { mode: 'local', localUrl: null, hosted: null, repo: null, board: null, commands: { serve: 'node x.mjs data.csv' } }, branch: 'proto/x', which });
+  assert.equal(stated.run, 'node x.mjs data.csv');
+  assert.match(renderLinks(stated), /^ {2}run\s+node x\.mjs data\.csv$/m);
+  const silent = buildLinks({ cfg: { mode: 'local', localUrl: 'http://l/', hosted: null, repo: null, board: null, commands: {} }, branch: 'proto/x', which });
+  assert.equal(silent.run, undefined);
+  assert.doesNotMatch(renderLinks(silent), /run/);
+});
+
 test('the pull request is looked for in the code repository, which origin names — not in the tracker', async () => {
   const { codeRepoFrom } = await import('../scripts/prototype-links.mjs');
   assert.equal(codeRepoFrom('git@github.com:acme/widgets.git'), 'acme/widgets');

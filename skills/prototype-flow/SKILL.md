@@ -108,9 +108,9 @@ prototype's pull request refers to the item without closing it; the implementing
 ## What the session does without being asked
 
 **One command answers "where is it?"** — never assemble an address by hand.
-`node scripts/prototype-links.mjs links`: the branch's prototype, its addresses, item, pull
-request and board (`--wait` follows a deploy to its result). `status`: every prototype's
-owner, item, age and stale shadows; `--online` adds its step and what is live.
+`node scripts/prototype-links.mjs links`: the branch's prototype, addresses, run command,
+item, pull request and board (`--wait` follows a deploy to its result). `status`: every
+prototype's owner, item, age and stale shadows; `--online` adds its step and what is live.
 
 - **On a request**: recognise a visible change, say which step the item is at, and offer the
   prototype path — or name in one sentence why none is needed.
@@ -125,9 +125,9 @@ owner, item, age and stale shadows; `--online` adds its step and what is live.
 The rest arrives by itself where the project has wired `references/hooks.json` (hooks, and
 the model for each step: `agent-harness`); elsewhere the session runs the command itself:
 
-- **starting on a prototype's branch**: the prototype, its item, owner, age, addresses,
-  what is stale, and its step (`status --online`). A branch named for the item is the build
-  only if that step says so — then the prototype's files go: say at the end if any remain;
+- **starting on a prototype's branch**: the prototype, its item, owner, age, addresses and
+  the command that runs it, what is stale, its step (`status --online`). A branch named for
+  the item is the build only if that step says so — then its files go: say if any remain;
 - **after a push, by Claude or by hand**: the links — in hosted mode the deploy's result
   (`links --wait`), or a failed deploy's failing step;
 - **on the wrong side** — product code edited on a prototype's branch, or in hosted mode a

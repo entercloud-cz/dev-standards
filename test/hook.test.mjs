@@ -55,7 +55,7 @@ test('SessionStart on a prototype branch: which, item, addresses, stale shadows,
   git(root, 'checkout', '-q', '-b', 'proto/bulk-export');
   const r = hook(root, 'SessionStart', { source: 'startup' });
   assertContext(r, 'SessionStart');
-  for (const want of ['"bulk-export"', 'Bulk export', '#123', 'https://p.example.test/bulk-export/', 'http://localhost:4321/bulk-export/', 'src/a.mjs', 'ends with these links']) {
+  for (const want of ['"bulk-export"', 'Bulk export', '#123', 'https://p.example.test/bulk-export/', 'http://localhost:4321/bulk-export/', '  run: node proto.mjs serve', 'src/a.mjs', 'ends with these links']) {
     assert.ok(r.context.includes(want), `missing ${want}:\n${r.context}`);
   }
 });

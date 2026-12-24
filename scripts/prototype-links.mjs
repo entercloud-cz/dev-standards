@@ -242,10 +242,12 @@ export function buildLinks({ cfg, branch, which }) {
     }
   }
   if (cfg.board) out.board = cfg.board;
+  // How it is run is part of where it is: in local mode it is the only address there is.
+  if (cfg.commands?.serve) out.run = cfg.commands.serve;
   return out;
 }
 
-const LABELS = [['local', 'local'], ['hosted', 'hosted'], ['entry', 'entry page'], ['master', 'master'],
+const LABELS = [['local', 'local'], ['run', 'run'], ['hosted', 'hosted'], ['entry', 'entry page'], ['master', 'master'],
   ['itemUrl', 'item'], ['pullRequest', 'pull request'], ['board', 'board']];
 
 export function renderLinks(l) {
@@ -411,6 +413,7 @@ export function hookDecision(event, { input, cfg, facts }) {
       const staleLine = `Stale shadows (the product file changed since the copy): ${stale.join(', ')}.`;
       if (which.kind === 'prefix') {
         const lines = [`This branch is the prototype "${which.slug}"${m ? ` — ${who}` : which.unreadable ? ` (its manifest ${which.unreadable.file} cannot be read — ${which.unreadable.reason})` : ' (no manifest yet)'}.`, ...hookLines(links)];
+        if (cfg.commands.serve) lines.push(`  run: ${cfg.commands.serve}`);
         if (stale.length) lines.push(staleLine);
         lines.push('A turn that creates or changes the prototype ends with these links.');
         res.context = capLines(lines);
