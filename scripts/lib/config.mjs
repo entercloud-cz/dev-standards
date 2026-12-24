@@ -87,7 +87,7 @@ export function issueFlowConfig(root = process.cwd()) {
 // script can never disagree about what well-formed means.
 
 const MODES = ['hosted', 'local', 'none'];
-const STRING_KEYS = ['dir', 'manifests', 'branchPrefix', 'localUrl', 'board', 'reason'];
+const STRING_KEYS = ['dir', 'manifests', 'shadowsUnder', 'branchPrefix', 'localUrl', 'board', 'reason'];
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isText = (v) => typeof v === 'string' && v.trim() !== '';
 
@@ -101,7 +101,7 @@ export function validatePrototypeFlow(block) {
   for (const key of STRING_KEYS) {
     if (block[key] !== undefined && typeof block[key] !== 'string') problems.push(`prototypeFlow.${key} must be a string`);
   }
-  for (const key of ['dir', 'manifests']) {
+  for (const key of ['dir', 'manifests', 'shadowsUnder']) {
     const v = block[key];
     if (typeof v !== 'string' || v === '') continue;
     if (v.startsWith('/') || v.startsWith('\\') || /^[A-Za-z]:/.test(v)) problems.push(`prototypeFlow.${key} must be a path inside the repository, relative to its root (not absolute)`);
@@ -162,6 +162,9 @@ export function prototypeFlowConfig(root = process.cwd()) {
     reason: block.reason || null,
     dir,
     manifests: trim(block.manifests || dir),
+    // Where a manifest's shadow keys are rooted: null means the repository root (the default
+    // of manifest.md); a product directory means keys are relative to it.
+    shadowsUnder: block.shadowsUnder ? trim(block.shadowsUnder) : null,
     branchPrefix: block.branchPrefix || 'proto/',
     commands: { ...(block.commands || {}) },
     localUrl: block.localUrl || null,

@@ -139,10 +139,20 @@ export function readManifests(root, cfg) {
   return { manifests, unreadable };
 }
 
-/** The recorded-vs-actual comparison for one manifest. `hashObject(path)` → id or null (file gone). */
-export function checkManifest(m, { root, hashObject = (p) => gitHash(root, p), exists = (p) => existsSync(join(root, p)) }) {
+/**
+ * A shadow key as a path from the repository root. Keys are such paths already, unless the
+ * project states `shadowsUnder` — the product directory its manifests key shadows from.
+ */
+export const productPath = (key, shadowsUnder) => (shadowsUnder ? posix.join(shadowsUnder, key) : key);
+
+/**
+ * The recorded-vs-actual comparison for one manifest. `hashObject(path)` → id or null (file
+ * gone). What it reports are paths from the repository root, whatever the keys are rooted at.
+ */
+export function checkManifest(m, { root, shadowsUnder = null, hashObject = (p) => gitHash(root, p), exists = (p) => existsSync(join(root, p)) }) {
   const stale = [], gone = [], missing = [];
-  for (const [product, recorded] of Object.entries(m.shadows)) {
+  for (const [key, recorded] of Object.entries(m.shadows)) {
+    const product = productPath(key, shadowsUnder);
     const now = hashObject(product);
     if (now === null) gone.push(product);
     else if (now !== recorded) stale.push(product);
@@ -174,10 +184,13 @@ export function ageDays(created, now = Date.now()) {
  * segments (`14-top`, `fix/14-top`, `feature/14_top`, `14`): a number anywhere else is a
  * date, a version or another item (`release-2026-12-23`, `foo-14.2.0`, `fix/14-follow-up-to-12`).
  */
-export function whichPrototype(branch, { cfg, manifests, defaultBranch }) {
+export function whichPrototype(branch, { cfg, manifests, defaultBranch, unreadable = [] }) {
   if (branch && branch.startsWith(cfg.branchPrefix) && branch.length > cfg.branchPrefix.length) {
     const slug = branch.slice(cfg.branchPrefix.length);
-    return { kind: 'prefix', slug, manifest: manifests.find((m) => m.slug === slug) || null };
+    const manifest = manifests.find((m) => m.slug === slug) || null;
+    // A manifest that is there but cannot be used is not "no manifest yet": say which and why.
+    const broken = manifest ? null : unreadable.find((u) => u.slug === slug) || null;
+    return { kind: 'prefix', slug, manifest, ...(broken ? { unreadable: { file: broken.file, reason: broken.reason } } : {}) };
   }
   if (branch && defaultBranch && branch === defaultBranch) return { kind: 'default', slug: null, manifest: null };
   const leading = new Set((branch || '').split('/').map((seg) => /^(\d+)(?:$|[-_])/.exec(seg)?.[1]).filter(Boolean).map(Number));
@@ -200,6 +213,7 @@ export function buildLinks({ cfg, branch, which }) {
   const out = { branch, kind: which.kind };
   if (which.kind === 'none') return out;
   if (which.kind === 'ambiguous') { out.candidates = which.candidates; return out; }
+  if (which.unreadable) out.unreadable = which.unreadable;
   const hosted = cfg.mode === 'hosted' ? cfg.hosted : null;
   if (which.kind === 'default') {
     // The script never invents a slug: the master's address is what the project states.
@@ -243,6 +257,7 @@ export function renderLinks(l) {
   const rows = LABELS.filter(([k]) => l[k]).map(([k, label]) => [label, `${l[k]}${k === 'pullRequest' && l.pullRequestIsSearch ? '  (search)' : ''}`]);
   const w = Math.max(0, ...rows.map(([label]) => label.length));
   const note = l.noMaster ? ['  no master address — state prototypeFlow.hosted.master'] : [];
+  if (l.unreadable) note.push(`  its manifest ${l.unreadable.file} cannot be read — ${l.unreadable.reason}`);
   return [head, ...rows.map(([label, v]) => `  ${label.padEnd(w)}  ${v}`), ...note].join('\n');
 }
 
@@ -367,14 +382,14 @@ export function overlayCopy(root, cfg, product) {
 /**
  * The decision for one hook event, pure given its inputs.
  *   input — the hook's stdin JSON; cfg — prototypeFlowConfig(); facts — what git said:
- *   { root, branch, defaultBranch, manifests, upstream, now, state, scriptPath, staleOf(m), overlayOf(path), realpath(p) }
+ *   { root, branch, defaultBranch, manifests, unreadable, upstream, now, state, scriptPath, staleOf(m), overlayOf(path), realpath(p) }
  * Returns { context?, block?, state, follow? }: `follow` asks the caller to follow a deploy
  * (a network wait) and turn the result into the context itself.
  */
 export function hookDecision(event, { input, cfg, facts }) {
   const state = structuredClone(facts.state || emptyState());
   const res = { state };
-  const which = whichPrototype(facts.branch, { cfg, manifests: facts.manifests, defaultBranch: facts.defaultBranch });
+  const which = whichPrototype(facts.branch, { cfg, manifests: facts.manifests, defaultBranch: facts.defaultBranch, unreadable: facts.unreadable });
   const links = buildLinks({ cfg, branch: facts.branch, which });
   const sid = input?.session_id || 'unknown';
   const session = () => {
@@ -395,7 +410,7 @@ export function hookDecision(event, { input, cfg, facts }) {
       const stale = m ? (facts.staleOf?.(m) || []) : [];
       const staleLine = `Stale shadows (the product file changed since the copy): ${stale.join(', ')}.`;
       if (which.kind === 'prefix') {
-        const lines = [`This branch is the prototype "${which.slug}"${m ? ` — ${who}` : ' (no manifest yet)'}.`, ...hookLines(links)];
+        const lines = [`This branch is the prototype "${which.slug}"${m ? ` — ${who}` : which.unreadable ? ` (its manifest ${which.unreadable.file} cannot be read — ${which.unreadable.reason})` : ' (no manifest yet)'}.`, ...hookLines(links)];
         if (stale.length) lines.push(staleLine);
         lines.push('A turn that creates or changes the prototype ends with these links.');
         res.context = capLines(lines);
@@ -404,7 +419,7 @@ export function hookDecision(event, { input, cfg, facts }) {
         if (cfg.commands.serve) lines.push(`  run: ${cfg.commands.serve}`);
         if (stale.length) lines.push(staleLine);
         const files = [...m.files];
-        for (const p of Object.keys(m.shadows)) files.push(facts.overlayOf?.(p) || `${cfg.dir}/… (overlay copy of ${p})`);
+        for (const p of Object.keys(m.shadows).map((k) => productPath(k, cfg.shadowsUnder))) files.push(facts.overlayOf?.(p) || `${cfg.dir}/… (overlay copy of ${p})`);
         const shown = files.slice(0, MAX_FILES).join(', ');
         const more = files.length > MAX_FILES ? `, +${files.length - MAX_FILES} more — see ${m.file}` : '';
         lines.push(`If this branch implements the item, the implementing change deletes the prototype's files${cfg.commands.remove ? ` (remove with: ${cfg.commands.remove}, slug ${m.slug})` : ''}:`);
@@ -526,16 +541,16 @@ async function runHook(event, { stdin }) {
   const cfg = withCodeRepo(prototypeFlowConfig(root), root);
   if (cfg.mode === 'none') return;
   const branch = currentBranch(root);
-  const { manifests } = readManifests(root, cfg);
+  const { manifests, unreadable } = readManifests(root, cfg);
   const file = stateFile(root);
   const up = git(['rev-parse', '--verify', '-q', `${branch}@{upstream}`], root);
   const scriptPath = relative(root, realpathSync(fileURLToPath(import.meta.url))).split(sep).join('/');
   const facts = {
-    root, branch, defaultBranch: defaultBranchOf(root), manifests,
+    root, branch, defaultBranch: defaultBranchOf(root), manifests, unreadable,
     upstream: (event === 'UserPromptSubmit' || (event === 'PostToolUse' && input.tool_name === 'Bash')) && up.ok ? up.out : null,
     now: Date.now(),
     state: loadState(file), scriptPath,
-    staleOf: (m) => checkManifest(m, { root }).stale,
+    staleOf: (m) => checkManifest(m, { root, shadowsUnder: cfg.shadowsUnder }).stale,
     overlayOf: (p) => overlayCopy(root, cfg, p),
     realpath: realish,
   };
@@ -544,7 +559,7 @@ async function runHook(event, { stdin }) {
   if (d.block) { stdout({ decision: 'block', reason: d.block }); return; }
   let context = d.context;
   if (d.follow) {
-    const which = whichPrototype(branch, { cfg, manifests, defaultBranch: facts.defaultBranch });
+    const which = whichPrototype(branch, { cfg, manifests, defaultBranch: facts.defaultBranch, unreadable });
     const links = buildLinks({ cfg, branch, which });
     const sha = git(['rev-parse', 'HEAD'], root);
     const result = await followDeploy({ gh: (a) => ghJson(a, root), branch, workflow: cfg.hosted.workflow,
@@ -556,9 +571,9 @@ async function runHook(event, { stdin }) {
 
 // ── commands ─────────────────────────────────────────────────────────────────
 function resolveBranch(root, cfg, branch) {
-  const { manifests } = readManifests(root, cfg);
+  const { manifests, unreadable } = readManifests(root, cfg);
   const defaultBranch = defaultBranchOf(root);
-  return { which: whichPrototype(branch, { cfg, manifests, defaultBranch }), manifests, defaultBranch };
+  return { which: whichPrototype(branch, { cfg, manifests, defaultBranch, unreadable }), manifests, defaultBranch };
 }
 
 /** Reject what the command does not know; a typo must not silently become a default. */
@@ -634,7 +649,7 @@ function cmdStatus(args, root) {
     }
   }
   const rows = manifests.map((m) => {
-    const c = checkManifest(m, { root });
+    const c = checkManifest(m, { root, shadowsUnder: cfg.shadowsUnder });
     const flags = [...(c.stale.length ? ['stale'] : []), ...(c.gone.length ? ['gone'] : []), ...(c.missing.length ? ['missing'] : [])];
     const row = { slug: m.slug, title: m.title, owner: m.owner, item: m.item, created: m.created, ageDays: ageDays(m.created), flags, details: c };
     if (online) {

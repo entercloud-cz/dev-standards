@@ -26,6 +26,11 @@ of its own; a stray file shows as `unreadable` in `status`.
 The field names are the same in every repository so that prototypes list the same way
 everywhere. A project may add fields of its own; it does not give these another meaning.
 
+A shadow's key is the product file's path from the repository root. A project whose
+overlay lies over one product directory, and whose manifests name a shadowed file from
+there (`list.html` for `web/list.html`), says so once — `prototypeFlow.shadowsUnder` —
+and keeps its keys; the tooling reports such a file by its path from the root all the same.
+
 A prototype's branch is named as the project's conventions say. Where they give such
 branches a form of their own — a prefix followed by the slug, which hosted mode needs in
 order to know which push deploys — the slug names the branch too. Otherwise the branch is

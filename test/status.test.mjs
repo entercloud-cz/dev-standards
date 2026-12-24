@@ -39,6 +39,21 @@ test('a stale shadow is flagged; an unchanged one is not; a gone product file is
   assert.match(script(root, ['status']).stdout, /p: stale shadow: src\/moves\.mjs/);
 });
 
+test('shadowsUnder: keys relative to a product directory are read from there and reported from the root', () => {
+  const root = makeRepo({ prototypeFlow: { ...LOCAL, shadowsUnder: 'web' }, files: {
+    'web/list.html': 'one\n', 'web/gone.html': 'two\n', 'prototype/web/list.html': 'copy\n', 'list.html': 'a decoy at the root\n',
+  } });
+  const id = (p) => git(root, 'hash-object', p);
+  put(root, 'prototype/p.json', manifest({ slug: 'p', files: [], shadows: { 'list.html': id('web/list.html'), 'gone.html': id('web/gone.html') } }));
+  assert.deepEqual(rows(root)[0].flags, [], 'unchanged: the key is read under web/, not at the root');
+  put(root, 'web/list.html', 'one, changed\n');
+  git(root, 'rm', '-q', '-f', 'web/gone.html');
+  const [row] = rows(root);
+  assert.deepEqual(row.flags.sort(), ['gone', 'stale']);
+  assert.deepEqual(row.details.stale, ['web/list.html']);
+  assert.deepEqual(row.details.gone, ['web/gone.html']);
+});
+
 test('a claimed file that does not exist is flagged missing', () => {
   const root = makeRepo({ prototypeFlow: LOCAL, files: { 'prototype/m.json': manifest({ slug: 'm', files: ['prototype/nope.mjs'] }) } });
   const [row] = rows(root);
